@@ -56,7 +56,7 @@
         <tbody>
           ${RARITY_ROWS.map((r) => `
             <tr class="border-b border-gray-700/50">
-              <td class="py-2 pr-2 font-bold text-white">${esc(t('mists-rarity-' + r.key, r.key.charMount(0).toUpperCase() + r.key.slice(1)))}</td>
+              <td class="py-2 pr-2 font-bold text-white">${esc(t('mists-rarity-' + r.key, r.key.charAt(0).toUpperCase() + r.key.slice(1)))}</td>
               <td class="py-2 pr-2 text-gray-300 font-mono text-xs">${esc(r.normal)}</td>
               <td class="py-2 text-gray-300 font-mono text-xs">${esc(r.lethal)}</td>
             </tr>`).join('')}

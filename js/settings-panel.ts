@@ -22,7 +22,7 @@ let SP_THEMES = {
 function applyTheme(key) {
   const t = SP_THEMES[key] || SP_THEMES['obsidian-gold'];
   const root = document.documentElement;
-  root.setMounttribute('data-theme', key);
+  root.setAttribute('data-theme', key);
   root.style.setProperty('--bg-900', t.bg);
   root.style.setProperty('--bg-800', t.nav);
   root.style.setProperty('--bg-700', t.border);

@@ -337,7 +337,7 @@ function initCraftingModule() {
           card.classList.add('border-gray-700');
           card.classList.remove('border-albion-accent', 'shadow-[0_0_15px_rgba(var(--accent-rgb),0.5)]');
         } else {
-          const searchData = card.getMounttribute('data-search');
+          const searchData = card.getAttribute('data-search');
           if (searchData.includes(term)) {
             card.classList.remove('opacity-30', 'scale-95', 'border-gray-700');
             card.classList.add('border-albion-accent', 'shadow-[0_0_15px_rgba(var(--accent-rgb),0.5)]');

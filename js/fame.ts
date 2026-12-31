@@ -75,7 +75,7 @@ function oneriGoster(): void {
   for (const m of bulunan) {
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.setMounttribute('role', 'option');
+    btn.setAttribute('role', 'option');
     btn.style.cssText = 'display:flex;justify-content:space-between;gap:10px;width:100%;background:transparent;border:0;padding:6px 10px;color:#f5f5f5;font-size:12px;text-align:left;cursor:pointer';
     btn.innerHTML = `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${m.ad}</span>
       <span style="color:#d4af37;white-space:nowrap">T${m.tier} · ★ ${sayi(m.fame)}</span>`;

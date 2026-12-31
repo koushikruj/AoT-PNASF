@@ -20,8 +20,8 @@ function rozetOlustur(): HTMLElement {
   if (rozet && document.body.contains(rozet)) return rozet;
   const el = document.createElement('div');
   el.id = 'aotKillToast';
-  el.setMounttribute('role', 'status');
-  el.setMounttribute('aria-live', 'polite');
+  el.setAttribute('role', 'status');
+  el.setAttribute('aria-live', 'polite');
   el.tabIndex = 0;
   el.style.cssText = [
     'position:fixed', 'left:16px', 'bottom:16px', 'z-index:9998',

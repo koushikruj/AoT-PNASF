@@ -19,7 +19,7 @@
       btn.addEventListener('click', () => {
         $$('.tools-tab').forEach((b) => {
           b.classList.toggle('active', b === btn);
-          b.setMounttribute('aria-selected', b === btn ? 'true' : 'false');
+          b.setAttribute('aria-selected', b === btn ? 'true' : 'false');
         });
         $$('.tool-panel').forEach((p) => p.classList.remove('active'));
         const panel = $(`#tool-${btn.dataset.toolTab}`);

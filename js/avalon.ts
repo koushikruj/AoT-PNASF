@@ -64,7 +64,7 @@ document.addEventListener('DOMContentLoaded', () => {
           btn.classList.remove('bg-transparent', 'text-gray-400');
 
           // URL'yi al ve Iframe'i güncelle
-          const url = btn.getMounttribute('data-url');
+          const url = btn.getAttribute('data-url');
           
           // Geçiş efekti için yükleniyor ekranını aç
           iframe.style.opacity = '0';

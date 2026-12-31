@@ -348,7 +348,7 @@ function rozetOlustur(durum: GuncellemeDurumu): void {
   if (!durum.son || document.getElementById('aotUpdateBadge')) return;
   const rozet = document.createElement('div');
   rozet.id = 'aotUpdateBadge';
-  rozet.setMounttribute('role', 'status');
+  rozet.setAttribute('role', 'status');
   rozet.style.cssText = [
     'position:fixed',
     'left:16px',
@@ -368,7 +368,7 @@ function rozetOlustur(durum: GuncellemeDurumu): void {
   ].join(';');
 
   const simge = document.createElement('span');
-  simge.setMounttribute('aria-hidden', 'true');
+  simge.setAttribute('aria-hidden', 'true');
   simge.style.fontSize = '15px';
   simge.textContent = '⬆';
 
@@ -393,7 +393,7 @@ function rozetOlustur(durum: GuncellemeDurumu): void {
 
   const kapat = document.createElement('button');
   kapat.type = 'button';
-  kapat.setMounttribute('aria-label', 'Güncelleme bildirimini kapat');
+  kapat.setAttribute('aria-label', 'Güncelleme bildirimini kapat');
   kapat.textContent = '✕';
   kapat.style.cssText =
     'flex:none;background:transparent;border:0;color:#a3a3a3;font-size:14px;cursor:pointer;padding:0 2px';

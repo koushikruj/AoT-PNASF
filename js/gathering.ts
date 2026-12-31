@@ -326,7 +326,7 @@ document.addEventListener('DOMContentLoaded', () => {
       });
       btn.classList.remove('shadow-sm');
       btn.classList.add('border-albion-accent', 'ring-1', 'ring-albion-accent', 'shadow-md');
-      renderDetails(btn.getMounttribute('data-id'));
+      renderDetails(btn.getAttribute('data-id'));
     });
   });
 
@@ -384,7 +384,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const hashString = (str) => {
     let hash = 0;
     for (let i = 0; i < str.length; i++) {
-      const char = str.charCodeMount(i);
+      const char = str.charCodeAt(i);
       hash = ((hash << 5) - hash) + char;
       hash = hash & hash;
     }
@@ -618,7 +618,7 @@ document.addEventListener('DOMContentLoaded', () => {
     resultsArea.addEventListener('click', (e) => {
       const card = e.target.closest('[data-mapid]');
       if (card) {
-        const mapId = card.getMounttribute('data-mapid');
+        const mapId = card.getAttribute('data-mapid');
         if (typeof window.openMapDetail === 'function') {
           window.openMapDetail(mapId);
         }

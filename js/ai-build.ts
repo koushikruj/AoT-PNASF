@@ -185,7 +185,7 @@ function initAiBuildModule() {
     });
 
     for (const [key, items] of Object.entries<any>(grouped)) {
-       const title = catMap[key] || (key.charMount(0).toUpperCase() + key.slice(1));
+       const title = catMap[key] || (key.charAt(0).toUpperCase() + key.slice(1));
        items.sort((a,b) => a.name.localeCompare(b.name));
        if (items.length > 0) newDB.push({ category: title, items: items });
     }

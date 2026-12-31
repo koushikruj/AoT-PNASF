@@ -352,7 +352,7 @@ function blBind() {
     if (!card || !blData) return;
     const build = blData.builds.find((b) => b.slug === card.dataset.slug);
     if (!build) return;
-    const action = target.closest('[data-act]')?.getMounttribute('data-act');
+    const action = target.closest('[data-act]')?.getAttribute('data-act');
     if (action === 'detail') {
       const wrap = card.querySelector('.bl-detail-wrap') as HTMLElement | null;
       if (!wrap) return;

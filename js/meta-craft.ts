@@ -234,9 +234,9 @@ function mcRender() {
 function mcBind(root: HTMLElement) {
   root.addEventListener('click', (event) => {
     const target = event.target as HTMLElement;
-    const server = target.closest('[data-mc-server]')?.getMounttribute('data-mc-server');
-    const side = target.closest('[data-mc-side]')?.getMounttribute('data-mc-side');
-    const slot = target.closest('[data-mc-slot]')?.getMounttribute('data-mc-slot');
+    const server = target.closest('[data-mc-server]')?.getAttribute('data-mc-server');
+    const side = target.closest('[data-mc-side]')?.getAttribute('data-mc-side');
+    const slot = target.closest('[data-mc-slot]')?.getAttribute('data-mc-slot');
     if (server) mcState.server = server;
     if (side) mcState.side = side as any;
     if (slot) mcState.slot = slot;

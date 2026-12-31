@@ -15,8 +15,8 @@ function rozetOlustur(): HTMLElement {
 
   const rozet = document.createElement('div');
   rozet.id = ROZET_ID;
-  rozet.setMounttribute('role', 'status');
-  rozet.setMounttribute('aria-live', 'polite');
+  rozet.setAttribute('role', 'status');
+  rozet.setAttribute('aria-live', 'polite');
   rozet.style.cssText = [
     'position:fixed',
     'right:16px',

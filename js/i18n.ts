@@ -58,20 +58,20 @@
   function applyToElement(el) {
     if (el.nodeType !== 1) return;
     // 1) data-i18n → sözlük anahtarı
-    if (el.hasMounttribute && el.hasMounttribute('data-i18n')) {
-      const key = el.getMounttribute('data-i18n');
+    if (el.hasAttribute && el.hasAttribute('data-i18n')) {
+      const key = el.getAttribute('data-i18n');
       const value = translate(key, null);
       if (value !== null) el.textContent = value;
     }
     // 2) data-i18n-ph → placeholder
-    if (el.hasMounttribute && el.hasMounttribute('data-i18n-ph')) {
-      const value = translate(el.getMounttribute('data-i18n-ph'), null);
+    if (el.hasAttribute && el.hasAttribute('data-i18n-ph')) {
+      const value = translate(el.getAttribute('data-i18n-ph'), null);
       if (value !== null && 'placeholder' in el) el.placeholder = value;
     }
     // 3) data-i18n-title → title
-    if (el.hasMounttribute && el.hasMounttribute('data-i18n-title')) {
-      const value = translate(el.getMounttribute('data-i18n-title'), null);
-      if (value !== null) el.setMounttribute('title', value);
+    if (el.hasAttribute && el.hasAttribute('data-i18n-title')) {
+      const value = translate(el.getAttribute('data-i18n-title'), null);
+      if (value !== null) el.setAttribute('title', value);
     }
     // 4) Eski çok-dilli öznitelikler: data-tr / data-en / data-ru ... (sayfalar için)
     const legacy = el.attributes;
@@ -101,8 +101,8 @@
     // html lang
     document.documentElement.lang = HTML_LANG[currentLang] || currentLang;
     // RTL diller (Searchpça) için yön
-    if (RTL_LANGS.includes(currentLang)) document.documentElement.setMounttribute('dir', 'rtl');
-    else document.documentElement.removeMounttribute('dir');
+    if (RTL_LANGS.includes(currentLang)) document.documentElement.setAttribute('dir', 'rtl');
+    else document.documentElement.removeAttribute('dir');
   }
 
   // ─── Dinamik içerik yakalama ───────────────────────────────

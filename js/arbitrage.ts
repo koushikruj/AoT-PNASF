@@ -1529,7 +1529,7 @@ function loadArbitrageModule() {
 
     document.querySelectorAll('#oppHeaders th[data-sort]').forEach(th => {
         th.addEventListener('click', () => {
-            const sortKey = th.getMounttribute('data-sort');
+            const sortKey = th.getAttribute('data-sort');
             if(arbitrageSort.by === sortKey) { arbitrageSort.dir = arbitrageSort.dir === 'asc' ? 'desc' : 'asc'; } 
             else { arbitrageSort.by = sortKey; arbitrageSort.dir = (sortKey === 'recency' || sortKey === 'name') ? 'asc' : 'desc'; }
             
@@ -1908,7 +1908,7 @@ function loadArbitrageModule() {
 
     document.querySelectorAll('#bmHeaders th[data-sort]').forEach(th => {
         th.addEventListener('click', () => {
-            const sortKey = th.getMounttribute('data-sort');
+            const sortKey = th.getAttribute('data-sort');
             if(bmSort.by === sortKey) { bmSort.dir = bmSort.dir === 'asc' ? 'desc' : 'asc'; } 
             else { bmSort.by = sortKey; bmSort.dir = (sortKey === 'name') ? 'asc' : 'desc'; }
             
@@ -2697,7 +2697,7 @@ function loadArbitrageModule() {
     // Refine tablosu sıralama
     document.querySelectorAll('#refineHeaders th[data-sort]').forEach(th => {
         th.addEventListener('click', () => {
-            const sortKey = th.getMounttribute('data-sort');
+            const sortKey = th.getAttribute('data-sort');
             if(refineSort.by === sortKey) { 
                 refineSort.dir = refineSort.dir === 'asc' ? 'desc' : 'asc'; 
             } else { 

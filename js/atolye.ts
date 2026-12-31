@@ -13,7 +13,7 @@
     $$('.atolye-sekme').forEach((b) => {
       const aktif = b.dataset.atolye === hedef;
       b.classList.toggle('active', aktif);
-      b.setMounttribute('aria-selected', aktif ? 'true' : 'false');
+      b.setAttribute('aria-selected', aktif ? 'true' : 'false');
     });
     $$('.atolye-panel').forEach((p) => p.classList.remove('active'));
     document.getElementById(`atolye-${hedef}`)?.classList.add('active');

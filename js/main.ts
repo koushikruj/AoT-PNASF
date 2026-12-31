@@ -143,7 +143,7 @@ function adjustColorHex(color, amount) {
 function applyGlobalTheme(themeName, customColors) {
   const root = document.documentElement;
   if (themeName === 'custom' && customColors) {
-    root.setMounttribute('data-theme', 'custom');
+    root.setAttribute('data-theme', 'custom');
     root.style.setProperty('--bg-900', customColors.bg);
     root.style.setProperty('--bg-800', adjustColorHex(customColors.bg, 15));
     root.style.setProperty('--bg-700', adjustColorHex(customColors.bg, 30));
@@ -251,7 +251,7 @@ function setLazyModuleState(tabId, loading, error = false) {
   state.textContent = error
     ? window.t?.('lazy-error', 'Bu bölüm yüklenemedi. Lütfen tekrar deneyin.')
     : window.t?.('lazy-loading', 'Bölüm yükleniyor...');
-  section.setMounttribute('aria-busy', loading ? 'true' : 'false');
+  section.setAttribute('aria-busy', loading ? 'true' : 'false');
 }
 async function ensureItemsData() {
   if (!Array.isArray(window.AO_ITEMS)) {
@@ -353,7 +353,7 @@ async function initMainApp() {
         });
         btn.classList.add('border-albion-accent', 'text-albion-accent');
         btn.classList.remove('border-transparent', 'text-gray-400');
-        const targetId = btn.getMounttribute('data-tab');
+        const targetId = btn.getAttribute('data-tab');
         const targetContent = document.getElementById(targetId);
         if (targetContent) {
           targetContent.classList.remove('hidden');
@@ -407,8 +407,8 @@ mobileMenuBtn?.addEventListener('click', () => {
   navMenu.classList.toggle('flex');
   // Ekran okuyucular menünün açık/kapalı durumunu duysun.
   const acik = !navMenu.classList.contains('hidden');
-  mobileMenuBtn.setMounttribute('aria-expanded', String(acik));
-  mobileMenuBtn.setMounttribute('aria-label', acik ? 'Menüyü kapat' : 'Menüyü aç');
+  mobileMenuBtn.setAttribute('aria-expanded', String(acik));
+  mobileMenuBtn.setAttribute('aria-label', acik ? 'Menüyü kapat' : 'Menüyü aç');
 });
 
 document.getElementById('brandLogo')?.addEventListener('click', () => {
@@ -557,7 +557,7 @@ document.querySelectorAll('#chartTimeframe button').forEach(btn => {
      });
      e.target.classList.add('bg-albion-accent', 'text-white');
      e.target.classList.remove('text-gray-400');
-     renderChart(e.target.getMounttribute('data-tf'));
+     renderChart(e.target.getAttribute('data-tf'));
   });
 });
 

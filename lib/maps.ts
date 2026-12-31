@@ -449,7 +449,7 @@ function buildMapHud() {
     wrap.appendChild(hud);
 
     hud.addEventListener('click', (event) => {
-      const act = (event.target as HTMLElement).closest('[data-map-act]')?.getMounttribute('data-map-act');
+      const act = (event.target as HTMLElement).closest('[data-map-act]')?.getAttribute('data-map-act');
       if (!act || !leafletMap) return;
       const btn = hud.querySelector(`[data-map-act="${act}"]`) as HTMLElement | null;
       if (act === 'edges') {
@@ -1245,7 +1245,7 @@ document.addEventListener('click', (ev) => {
   const el = (ev.target as HTMLElement)?.closest?.('[data-zone-open]') as HTMLElement | null;
   if (!el) return;
   ev.preventDefault();
-  openZoneMap(el.getMounttribute('data-zone-open'));
+  openZoneMap(el.getAttribute('data-zone-open'));
 });
 
 // ─── Dünya atlası (gerçek dünya haritası tile'ları) ───────

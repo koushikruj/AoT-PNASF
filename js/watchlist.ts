@@ -162,7 +162,7 @@ function bildirimEtiketi(): void {
     : durum === 'denied' ? '🔕 Bildirim engelli'
     : durum === 'yok' ? '🔕 Bildirim desteklenmiyor'
     : '🔔 Bildirim aç';
-  btn.setMounttribute('aria-pressed', durum === 'granted' ? 'true' : 'false');
+  btn.setAttribute('aria-pressed', durum === 'granted' ? 'true' : 'false');
   btn.style.borderColor = durum === 'granted' ? 'rgba(0,212,170,0.6)' : '#3a3a3a';
   btn.style.color = durum === 'granted' ? '#00d4aa' : '#ccc';
 }
@@ -347,7 +347,7 @@ function oneriGoster(sorgu: string): void {
     const ikon = (window as any).aoItemImg?.(esya.id, tier, 0, 32) || '';
     const secenek = document.createElement('button');
     secenek.type = 'button';
-    secenek.setMounttribute('role', 'option');
+    secenek.setAttribute('role', 'option');
     secenek.style.cssText = 'display:flex;align-items:center;gap:8px;width:100%;background:transparent;border:0;padding:6px 10px;color:#f5f5f5;font-size:12px;text-align:left;cursor:pointer';
     secenek.innerHTML = `<img src="${ikon}" alt="" width="24" height="24" loading="lazy" style="border-radius:5px">
       <span style="flex:1">${ad}</span><span style="font-size:10px;color:#a3a3a3">T${tier}</span>`;

@@ -140,7 +140,7 @@ function bmDecode(token: string): Build | null {
   try {
     const padded = token.replace(/-/g, '+').replace(/_/g, '/');
     const bin = atob(padded + '='.repeat((4 - (padded.length % 4)) % 4));
-    const bytes = Uint8Array.from(bin, (c) => c.charCodeMount(0));
+    const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
     const parsed = JSON.parse(new TextDecoder().decode(bytes));
     if (!parsed || !parsed.slots) return null;
     const clean = bmEmpty();
@@ -302,12 +302,12 @@ function bmRender() {
 
 function bmBind() {
   document.querySelectorAll('[data-bm-slot]').forEach((btn) => {
-    btn.addEventListener('click', () => bmOpenPicker(btn.getMounttribute('data-bm-slot') as string));
+    btn.addEventListener('click', () => bmOpenPicker(btn.getAttribute('data-bm-slot') as string));
   });
   document.querySelectorAll('[data-bm-clear]').forEach((btn) => {
     btn.addEventListener('click', (ev) => {
       ev.stopPropagation();
-      const key = btn.getMounttribute('data-bm-clear') as string;
+      const key = btn.getAttribute('data-bm-clear') as string;
       bmState.slots[key] = null;
       bmRender();
     });
@@ -315,7 +315,7 @@ function bmBind() {
   document.querySelectorAll('[data-bm-load]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const list = bmSaved();
-      const b = list[Number(btn.getMounttribute('data-bm-load'))];
+      const b = list[Number(btn.getAttribute('data-bm-load'))];
       if (!b) return;
       bmState = { v: 1, name: b.name || '', role: b.role || 'PvP', slots: { ...bmEmpty().slots, ...(b.slots || {}) } };
       bmRender();
@@ -325,7 +325,7 @@ function bmBind() {
   document.querySelectorAll('[data-bm-del]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const list = bmSaved();
-      list.splice(Number(btn.getMounttribute('data-bm-del')), 1);
+      list.splice(Number(btn.getAttribute('data-bm-del')), 1);
       bmWriteSaved(list);
       bmRender();
       bmToast('Build silindi.');
@@ -483,7 +483,7 @@ function bmRenderList(query: string) {
 
   list.querySelectorAll('[data-bm-pick]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const id = btn.getMounttribute('data-bm-pick') as string;
+      const id = btn.getAttribute('data-bm-pick') as string;
       if (!bmPickerSlot) return;
       bmState.slots[bmPickerSlot] = {
         itemId: id,
