@@ -1,0 +1,1237 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="obsidian-gold">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com https://render.albiononline.com https://www.gstatic.com https://www.googleapis.com https://firebaseinstallations.googleapis.com; style-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://cdnjs.cloudflare.com https://fonts.googleapis.com https://unpkg.com; font-src 'self' https: data:; connect-src 'self' https: wss:; img-src 'self' https: http: data:;">
+  <title data-i18n="app-title">AoT-PNASF | Albion Online Platform</title>
+  
+  <!-- AI Dönen Sarý Favicon -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230a0d14'/%3E%3Ccircle cx='32' cy='32' r='24' fill='none' stroke='%23d4af37' stroke-width='3'/%3E%3Cpath d='M32 16 L38 28 L32 28 L38 44 L26 32 L32 32 L26 16 Z' fill='%23d4af37'/%3E%3C/svg%3E">
+  <link rel="shortcut icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230a0d14'/%3E%3Ccircle cx='32' cy='32' r='24' fill='none' stroke='%23d4af37' stroke-width='3'/%3E%3Cpath d='M32 16 L38 28 L32 28 L38 44 L26 32 L32 32 L26 16 Z' fill='%23d4af37'/%3E%3C/svg%3E">
+  <script>
+    // Service Worker Kaydı
+    // Masaüstü kabuğunda (Electron/Tauri) SW kapalı: uygulama zaten yerel
+    // dosyalardan servis ediliyor, önbellek eski sürümü tutabiliyor.
+    const aotIsDesktopShell = Boolean(window.aotDesktop)
+      || /Tauri/i.test(navigator.userAgent || '')
+      || !/^https?:$/.test(location.protocol);
+    if ('serviceWorker' in navigator && !aotIsDesktopShell) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('serviceworker.js')
+          .then((registration) => {
+            console.log('[SW] Service Worker kaydedildi:', registration.scope);
+          })
+          .catch((error) => {
+            console.error('[SW] Service Worker kayıt hatası:', error);
+          });
+      });
+    }
+
+    // ns_setupCallback hatasini kesin olarak cozmek icin en agresif yontem
+    (function() {
+      // globalThis tanimla
+      if (typeof globalThis === 'undefined') {
+        if (typeof window !== 'undefined') {
+          window.globalThis = window;
+        } else if (typeof self !== 'undefined') {
+          self.globalThis = self;
+        }
+      }
+
+      // ns_setupCallback tanimla
+      var setupCallback = function() {};
+
+      if (typeof globalThis !== 'undefined') {
+        globalThis.ns_setupCallback = setupCallback;
+      }
+      if (typeof window !== 'undefined') {
+        window.ns_setupCallback = setupCallback;
+      }
+      if (typeof self !== 'undefined') {
+        self.ns_setupCallback = setupCallback;
+      }
+      
+      // Proxy ile otomatik tanimlama
+      if (typeof globalThis !== 'undefined') {
+        Object.defineProperty(globalThis, 'ns_setupCallback', {
+          get: function() { return setupCallback; },
+          set: function() { setupCallback = arguments[0] || setupCallback; },
+          configurable: true
+        });
+      }
+    })();
+  </script>
+  <!-- Tailwind CSS - Senkron HEAD yüklemesi (tema düzgün çalışsın diye) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'albion': {
+              '900': 'var(--bg-900)',
+              '800': 'var(--bg-800)',
+              '700': 'var(--bg-700)',
+              'accent': 'var(--accent)',
+            }
+          },
+          fontFamily: {
+            'sans': ['Rajdhani', 'Segoe UI', 'Tahoma', 'Geneva', 'Verdana', 'sans-serif'],
+            'mono': ['Space Mono', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@jaames/iro@5"></script>
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Google Fonts: Rajdhani (arayüz) + Space Mono (sayılar) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles/main.css">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles/maps.css">
+  <link rel="stylesheet" href="styles/guides.css">
+  <link rel="stylesheet" href="styles/tools.css">
+  <!-- Leaflet: Haritalar sekmesi (tek sayfa içinde) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  
+  
+  
+  <!-- HTML2Canvas isteğe bağlı olarak yükleniyor -->
+  <script>
+    window.addEventListener('DOMContentLoaded', function() {
+      var html2canvas = document.createElement('script');
+      html2canvas.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
+      document.head.appendChild(html2canvas);
+    });
+  </script>
+</head>
+<body class="h-screen overflow-hidden flex flex-col font-sans transition-colors duration-300">
+
+  <!-- Navbar -->
+  <header class="bg-albion-800 border-b border-albion-700 z-50 shrink-0 shadow-md relative">
+    <div class="px-4 py-2 flex items-center justify-between min-h-[80px]">
+      
+      <!-- Left: Mobile Menu Trigger & Server Badge -->
+      <div class="flex items-center w-1/4 z-10 gap-3">
+        <button id="mobileMenuBtn" type="button" aria-label="Menüyü aç" aria-controls="navMenu" aria-expanded="false" class="md:hidden text-gray-400 hover:text-white px-2 text-2xl">
+          <i class="fa-solid fa-bars" aria-hidden="true"></i>
+        </button>
+        <!-- Server Badge (Global) -->
+        <div class="hidden md:flex items-center px-3 py-1 bg-albion-900 border border-albion-700 rounded-md">
+          <i class="fa-solid fa-server text-albion-accent text-xs mr-2"></i>
+          <span id="globalServerBadge" class="text-xs font-bold text-white uppercase tracking-wider">EU</span>
+        </div>
+      </div>
+
+      <!-- Center: Centered Brand & Title -->
+      <div class="absolute left-0 right-0 flex flex-col items-center justify-center pointer-events-none z-0 mt-1">
+        <div class="flex items-center space-x-3 pointer-events-auto cursor-pointer group" id="brandLogo">
+          <div class="relative flex items-center justify-center w-10 h-10 bg-black/40 rounded-full border border-albion-accent shadow-[0_0_15px_rgba(212,175,55,0.4)] group-hover:shadow-[0_0_25px_rgba(212,175,55,0.7)] transition-shadow duration-300">
+            <i class="fa-solid fa-atom text-2xl text-albion-accent animate-[spin_6s_linear_infinite]"></i>
+            <i class="fa-solid fa-bolt absolute text-[10px] text-white animate-pulse"></i>
+          </div>
+          <h1 class="font-black text-2xl md:text-3xl text-white tracking-widest leading-none drop-shadow-lg">AoT-PNASF</h1>
+        </div>
+        <div class="flex flex-col items-center text-center mt-1.5 pointer-events-auto">
+          <span class="text-[11px] md:text-[13px] text-albion-accent font-black tracking-wide drop-shadow-md" data-i18n="app-subtitle">Türkiye'nin 1 Numaralı AI Destekli Albion Platformu</span>
+        </div>
+      </div>
+
+      <!-- Right: Settings / Lang -->
+      <div class="flex justify-end items-center w-1/4 gap-3 z-10">
+        <button id="settingsBtn" onclick="openSettingsPanel()" class="flex items-center space-x-2 bg-albion-900 border border-albion-700 rounded-md px-3 py-1.5 hover:bg-albion-700 transition-colors group shadow-md">
+          <span id="currentLangDisplay" class="font-bold text-xs text-gray-300 group-hover:text-white uppercase">TR</span>
+          <i class="fa-solid fa-gear text-albion-accent text-sm group-hover:rotate-45 transition-transform duration-300"></i>
+        </button>
+      </div>
+    </div>
+    
+    <!-- Tab Navigation -->
+    <nav id="navMenu" class="hidden md:flex flex-col md:flex-row bg-albion-900/80 px-2 py-0 gap-1 flex-wrap justify-center border-t border-albion-700/50 backdrop-blur-sm">
+      <button data-tab="tab-home" class="tab-btn px-4 py-3 text-sm font-bold border-b-2 border-albion-accent text-albion-accent transition-colors flex-1 md:flex-none text-center hover:bg-albion-800/50">
+        <i class="fa-solid fa-house mr-1.5"></i> <span data-i18n="nav-home">Home</span>
+      </button>
+      <button data-tab="tab-events" class="tab-btn px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-gray-400 hover:text-white transition-colors flex-1 md:flex-none text-center hover:bg-albion-800/50">
+        <i class="fa-solid fa-clock mr-1.5"></i> <span data-i18n="nav-events">Events</span>
+      </button>
+      <button data-tab="tab-crafting" class="tab-btn px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-gray-400 hover:text-white transition-colors flex-1 md:flex-none text-center hover:bg-albion-800/50">
+        <i class="fa-solid fa-hammer mr-1.5"></i> <span data-i18n="nav-crafting">Crafting & Üretim</span>
+      </button>
+      <button data-tab="tab-pvp" class="tab-btn px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-gray-400 hover:text-white transition-colors flex-1 md:flex-none text-center hover:bg-albion-800/50">
+        <i class="fa-solid fa-khanda mr-1.5"></i> <span data-i18n="nav-pvp">PvP & İstatistik</span>
+      </button>
+      <button data-tab="tab-avalon" class="tab-btn px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-gray-400 hover:text-white transition-colors flex-1 md:flex-none text-center hover:bg-albion-800/50">
+        <i class="fa-solid fa-route mr-1.5"></i> <span data-i18n="nav-avalon">Avalon Roads</span>
+      </button>
+      <button data-tab="tab-mists" class="tab-btn px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-gray-400 hover:text-white transition-colors flex-1 md:flex-none text-center hover:bg-albion-800/50">
+        <i class="fa-solid fa-smog mr-1.5"></i> <span data-i18n="nav-mists">Mists &amp; Brecilien</span>
+      </button>
+      <button data-tab="tab-gathering" class="tab-btn px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-gray-400 hover:text-white transition-colors flex-1 md:flex-none text-center hover:bg-albion-800/50">
+        <i class="fa-solid fa-leaf mr-1.5"></i> <span data-i18n="nav-gathering">Toplayıcılık</span>
+      </button>
+      <button data-tab="tab-loot-logger" class="tab-btn px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-gray-400 hover:text-white transition-colors flex-1 md:flex-none text-center hover:bg-albion-800/50">
+        <i class="fa-solid fa-box-open mr-1.5"></i> <span data-i18n="nav-lootLogger">Loot Logger</span>
+      </button>
+      <button data-tab="tab-arbitrage" class="tab-btn px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-gray-400 hover:text-white transition-colors flex-1 md:flex-none text-center hover:bg-albion-800/50">
+        <i class="fa-solid fa-sack-dollar mr-1.5"></i> <span data-i18n="nav-arbitrage">Karaborsa & Fırsatlar</span>
+      </button>
+      <button data-tab="tab-ai-build" class="tab-btn px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-gray-400 hover:text-white transition-colors flex-1 md:flex-none text-center hover:bg-albion-800/50">
+        <i class="fa-solid fa-robot mr-1.5"></i> <span data-i18n="nav-aiBuild">AI Guide</span>
+      </button>
+      <!-- Haritalar / Rehberler / Araçlar: aynı sayfada sekme olarak açılır -->
+      <button data-tab="tab-maps" class="tab-btn px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-gray-400 hover:text-white transition-colors flex-1 md:flex-none text-center hover:bg-albion-800/50">
+        <i class="fa-solid fa-map mr-1.5"></i> <span data-i18n="nav-maps">Maps</span>
+      </button>
+      <button data-tab="tab-guides" class="tab-btn px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-gray-400 hover:text-white transition-colors flex-1 md:flex-none text-center hover:bg-albion-800/50">
+        <i class="fa-solid fa-book-open mr-1.5"></i> <span data-i18n="nav-guides">Guides</span>
+      </button>
+      <button data-tab="tab-tools" class="tab-btn px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-gray-400 hover:text-white transition-colors flex-1 md:flex-none text-center hover:bg-albion-800/50">
+        <i class="fa-solid fa-screwdriver-wrench mr-1.5"></i> <span data-i18n="nav-tools">Araçlar</span>
+      </button>
+      <button data-tab="tab-atolye" class="tab-btn px-4 py-3 text-sm font-semibold border-b-2 border-transparent text-gray-400 hover:text-white transition-colors flex-1 md:flex-none text-center hover:bg-albion-800/50">
+        <i class="fa-solid fa-industry mr-1.5"></i> <span>Atölye</span>
+      </button>
+    </nav>
+  </header>
+
+  <!-- Main Content Areas -->
+  <main class="flex-1 h-full overflow-y-auto overflow-x-hidden bg-albion-900 relative custom-scroll transition-colors duration-300 p-4 md:p-6">
+    
+    <!-- 1. Ana Sayfa (Home) -->
+    <section id="tab-home" class="tab-content flex h-full flex-col animate-fade-in">
+      <div class="max-w-[1400px] mx-auto w-full space-y-6 animate-fade-in flex-1">
+        
+        <!-- News & Countdown Banner -->
+        <div class="bg-gradient-to-r from-albion-900 to-albion-800 border border-albion-700 rounded-xl overflow-hidden shadow-lg flex items-stretch shrink-0 group">
+          <div class="bg-albion-accent/10 border-r border-albion-700 px-4 py-3 flex items-center relative overflow-hidden shrink-0 min-w-[160px] md:min-w-[200px]">
+             <div class="absolute inset-0 bg-gradient-to-r from-albion-accent/20 to-transparent"></div>
+             <i class="fa-solid fa-arrows-rotate text-albion-accent mr-3 animate-spin-slow text-lg"></i>
+             <div class="flex flex-col relative z-10">
+               <span class="text-[10px] text-gray-400 font-bold uppercase tracking-wider flex items-center" data-i18n="home-nextUpdate">
+                 PİYASA EŞİTLEMESİ
+               </span>
+               <span id="updateCountdown" class="text-sm md:text-base font-black text-white tracking-widest font-mono drop-shadow-md">--:--:--</span>
+             </div>
+          </div>
+          <div class="flex-1 overflow-hidden relative flex items-center bg-black/20 marquee-container">
+             <div class="animate-marquee-left whitespace-nowrap text-xs md:text-sm text-gray-300 font-medium flex items-center py-3">
+               
+                <span id="marketTicker">Yükleniyor...</span>
+                <span id="newsBanner"></span>
+             </div>
+          </div>
+        </div>
+
+        <!-- Canlı İstatistik Çubuğu -->
+        <div id="liveStatsBarlAnchor"></div>
+
+        <!-- ⚡ Hızlı Eşya Arama -->
+        <div class="bg-albion-800 border border-gray-700 rounded-xl p-4 shadow-lg">
+          <h3 class="text-sm font-bold text-white flex items-center mb-3">
+            <i class="fa-solid fa-magnifying-glass text-albion-accent mr-2"></i>
+            <span data-i18n="home-searchTitle">Hızlı Eşya Arama</span>
+          </h3>
+          <div class="flex gap-2">
+            <input id="quickSearchInput" data-i18n-ph="home-searchPlaceholder" placeholder="Eşya adı veya ID yazın..." autocomplete="off" class="flex-1 bg-albion-900 border border-albion-700 rounded-lg px-3 py-2 text-sm text-white focus:border-albion-accent focus:outline-none"/>
+            <button id="quickSearchBtn" class="bg-albion-accent hover:bg-albion-accent_hover text-black font-bold px-4 py-2 rounded-lg text-sm transition-colors">
+              <i class="fa-solid fa-magnifying-glass mr-1"></i><span data-i18n="home-searchBtn">Search</span>
+            </button>
+          </div>
+          <div id="quickSearchResults" class="mt-3 space-y-2"></div>
+        </div>
+
+        <!-- ⚡ Silver Kazanç Hesaplayıcı -->
+        <div id="silverCalcAnchor"></div>
+
+        <!-- Market / Üretim Sekme Başlıkları ve Top PKer -->
+        <div class="flex flex-col w-full gap-6 mt-6">
+          <div class="flex flex-wrap items-center justify-center md:justify-start gap-2 bg-[#0d1117] border border-gray-800 rounded-xl p-1.5 w-full md:w-max shadow-lg mx-auto md:mx-0">
+            <button id="dashTabGold" onclick="switchDashTab('gold')" class="flex-1 md:flex-none px-6 py-2.5 text-sm font-black rounded-lg bg-albion-accent text-black transition-all flex items-center justify-center gap-2">
+              <i class="fa-solid fa-coins text-xs"></i> Gold & İstatistik
+            </button>
+            <button id="dashTabKillboard" onclick="switchDashTab('killboard')" class="flex-1 md:flex-none px-6 py-2.5 text-sm font-black rounded-lg text-gray-400 hover:text-white transition-all flex items-center justify-center gap-2">
+              <i class="fa-solid fa-skull-crossbones text-xs"></i> Killboard
+            </button>
+          </div>
+
+          <!-- ── PANEL 1: Gold İstatistikleri (varsayılan) ── -->
+        <div id="dashPanelGold" class="w-full pb-10 flex flex-col items-center justify-start transition-all">
+           <div class="w-full max-w-5xl bg-albion-800 border border-gray-700 rounded-2xl shadow-lg flex flex-col overflow-hidden transition-colors">
+              <div class="p-5 border-b border-gray-700 bg-albion-900/50 flex flex-col md:flex-row md:justify-between md:items-center gap-4">
+                  <div class="flex flex-col">
+                   <h3 class="font-bold text-white flex items-center text-sm md:text-base mb-1">
+                      <i class="fa-solid fa-chart-line text-albion-accent mr-2"></i> <span data-i18n="home-goldTitle">Altın İstatistikleri</span>
+                   </h3>
+                   <div class="flex flex-col mt-1">
+                      <span class="text-yellow-400 font-black text-xl drop-shadow-md" id="staticGoldPrice"><i class="fa-solid fa-coins mr-1 text-yellow-500"></i>--</span>
+                      <div class="flex items-center space-x-2 mt-1">
+                        <span class="text-xs font-bold px-2 py-0.5 rounded bg-green-900/20 text-green-400 border border-green-500/30" id="staticGoldBuy">Alış: --</span>
+                        <span class="text-xs font-bold px-2 py-0.5 rounded bg-red-900/20 text-red-400 border border-red-500/30" id="staticGoldSell">Satış: --</span>
+                        <span class="text-xs font-bold px-2 py-0.5 rounded bg-gray-800 border border-gray-700 ml-1" id="staticGoldChange">--</span>
+                      </div>
+                      <div class="flex items-center space-x-2 mt-1.5 flex-wrap">
+                        <span class="text-xs font-bold px-2 py-0.5 rounded bg-albion-900 text-albion-accent border border-albion-accent/40">
+                          <i class="fa-solid fa-crown mr-1"></i><span data-i18n="home-premiumTitle">Premium Maliyeti</span>: <span id="premiumCost30d">--</span>
+                        </span>
+                        <span class="text-[10px] text-gray-500" data-i18n="home-premiumNote">30 günlük premium, güncel altın fiyatından hesaplanır (2.500 altın).</span>
+                      </div>
+                   </div>
+                 </div>
+
+                 <!-- OYUNDA AKTİF OYUNCU (Orta Kısım) -->
+                 <div class="flex flex-row items-stretch justify-center gap-2">
+                   <!-- Global Oyuncu -->
+                   <div class="flex flex-col items-center justify-center bg-black/40 border border-albion-700/50 rounded-xl px-5 py-2 shadow-inner group cursor-default transition-all hover:border-albion-accent/50">
+                      <div class="text-[10px] text-gray-400 uppercase font-black tracking-widest mb-1 flex items-center">
+                        <i class="fa-solid fa-earth-americas mr-1.5 text-gray-500 group-hover:text-albion-accent transition-colors"></i> <span data-i18n="home-onlinePlayers">Aktif Oyuncu</span>
+                      </div>
+                      <div class="flex items-center">
+                         <span class="relative flex h-2.5 w-2.5 mr-2.5">
+                           <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
+                           <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-green-500 shadow-[0_0_8px_#22c55e]"></span>
+                         </span>
+                         <span id="gameActivePlayers" class="text-white font-black text-xl md:text-2xl tracking-wider font-mono drop-shadow-lg">Yükleniyor..</span>
+                      </div>
+                   </div>
+                 </div>
+
+                 <div class="flex space-x-1 bg-albion-900 rounded-lg p-1 border border-gray-700" id="chartTimeframe">
+                    <button class="px-3 py-1.5 text-xs font-bold rounded bg-albion-accent text-white" data-tf="daily">Günlük</button>
+                    <button class="px-3 py-1.5 text-xs font-bold rounded text-gray-400 hover:text-white" data-tf="weekly">Haftalık</button>
+                    <button class="px-3 py-1.5 text-xs font-bold rounded text-gray-400 hover:text-white" data-tf="monthly">Aylık</button>
+                 </div>
+              </div>
+              <div class="p-5 flex-1 relative min-h-[350px]">
+                 <canvas id="goldStatsChart"></canvas>
+              </div>
+           </div>
+        </div>
+
+        <!-- ── PANEL 2: Killboard Analizi (yerleşik) ── -->
+        <div id="dashPanelKillboard" class="hidden w-full pb-4">
+          <div class="w-full bg-albion-800 border border-gray-700 rounded-2xl shadow-lg p-5">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <h3 class="font-bold text-white flex items-center text-sm md:text-base">
+                <i class="fa-solid fa-skull-crossbones text-albion-accent mr-2"></i> Killboard Analizi
+              </h3>
+              <div class="flex items-center gap-2 flex-wrap">
+                <div class="tp-btn-group" id="dashKbServers">
+                  <button class="tp-btn active" data-dash-kb="eu">EU</button>
+                  <button class="tp-btn" data-dash-kb="us">US</button>
+                  <button class="tp-btn" data-dash-kb="asia">ASIA</button>
+                </div>
+                <button class="tp-btn" id="dashKbOpen" title="Araçlar sekmesinde ayrıntılı analiz">Ayrıntılı analiz →</button>
+              </div>
+            </div>
+            <div class="kb-source" id="dashKbSource">…</div>
+            <div class="kb-stats" id="dashKbStats"></div>
+            <div class="dash-kb-grid">
+              <div>
+                <h4 class="dash-kb-title">🩸 Son kill'ler</h4>
+                <div class="dash-kb-feed" id="dashKbFeed">…</div>
+              </div>
+              <div>
+                <h4 class="dash-kb-title">⚔️ Silah dağılımı</h4>
+                <div class="kb-chart-wrap"><canvas id="dashKbChart"></canvas></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <section id="tab-events" class="tab-content hidden h-full flex-col animate-fade-in"><div class="w-full h-full" id="eventsApp"></div></section>
+    <section id="tab-crafting" class="tab-content hidden h-full flex-col animate-fade-in"><div class="w-full h-full" id="craftingApp"></div></section>
+    <section id="tab-pvp" class="tab-content hidden h-full flex-col animate-fade-in"><div class="w-full h-full" id="pvpApp"></div></section>
+    <section id="tab-avalon" class="tab-content hidden h-full flex-col animate-fade-in"><div class="w-full h-full" id="avalonApp"></div></section>
+    <section id="tab-mists" class="tab-content hidden h-full flex-col animate-fade-in"><div class="w-full h-full" id="mistsApp"></div></section>
+    <section id="tab-gathering" class="tab-content hidden h-full flex-col animate-fade-in"><div class="w-full h-full" id="gatheringApp"></div></section>
+    <section id="tab-loot-logger" class="tab-content hidden h-full flex-col animate-fade-in"><div class="w-full h-full" id="lootApp"></div></section>
+    <section id="tab-arbitrage" class="tab-content hidden h-full flex-col animate-fade-in"><div class="w-full h-full" id="arbitrageApp"></div></section>
+
+    <!-- 8. Guides / AI Build -->
+    <section id="tab-ai-build" class="tab-content hidden h-full flex-col animate-fade-in">
+      <div class="max-w-6xl mx-auto w-full h-full flex flex-col pb-6 pt-2">
+        
+        <!-- Tab Toggles for AI Build -->
+        <div class="flex flex-col md:flex-row gap-2 mb-6 bg-albion-800 p-2 rounded-lg border border-gray-700 w-full md:w-max mx-auto md:mx-0 shadow-lg shrink-0">
+          <button id="btnAiPersonal" class="flex-1 md:flex-none px-6 py-2 bg-albion-accent text-black font-bold rounded shadow-md transition-colors flex items-center justify-center">
+            <i class="fa-solid fa-user-ninja mr-2"></i> <span data-i18n="aiBuild-personalTab">Kişisel Set (Solo/PvP)</span>
+          </button>
+          <button id="btnAiGroup" class="flex-1 md:flex-none px-6 py-2 bg-transparent text-gray-400 hover:text-white font-bold rounded transition-colors flex items-center justify-center">
+            <i class="fa-solid fa-users mr-2"></i> <span data-i18n="aiBuild-groupTab">Grup Setleri (Content Meta)</span>
+          </button>
+          <button id="btnAiMaker" class="flex-1 md:flex-none px-6 py-2 bg-transparent text-gray-400 hover:text-white font-bold rounded transition-colors flex items-center justify-center">
+            <i class="fa-solid fa-screwdriver-wrench mr-2"></i> Build Oluşturucu
+          </button>
+          <button id="btnAiLibrary" class="flex-1 md:flex-none px-6 py-2 bg-transparent text-gray-400 hover:text-white font-bold rounded transition-colors flex items-center justify-center">
+            <i class="fa-solid fa-layer-group mr-2"></i> Build Kütüphanesi
+          </button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto custom-scroll pr-2 relative">
+          
+          <!-- View 1: Personal AI Build Form -->
+          <div id="aiViewPersonal" class="animate-fade-in max-w-5xl mx-auto">
+            <div class="mb-6">
+              <h2 class="text-2xl font-bold text-white mb-1" data-i18n="aiBuild-title">Kişisel Set (PvE & PvP)</h2>
+              <p class="text-gray-400">Oyun içi orijinal görünümlü silahlardan birini seçin. Yapay zeka size bu silah için hem <strong>PvE</strong> hem de <strong>PvP</strong> olmak üzere iki ayrı Meta build (Q1, W1, E, P1 formatında) sunacaktır.</p>
+            </div>
+            
+            <div class="bg-albion-800 p-4 md:p-5 rounded-xl border border-gray-700 mb-8 shadow-lg transition-colors">
+              <div id="aiPersonalForm" class="space-y-4">
+                
+                <div class="mb-2">
+                   <div class="text-sm font-bold text-gray-400 mb-2 uppercase tracking-wider"><i class="fa-solid fa-khanda mr-1"></i> Eşya Sınıfı Seçin</div>
+                   <div id="weaponCategories" class="flex overflow-x-auto gap-2 pb-2 custom-scroll">
+                      <!-- JS Dolduracak -->
+                   </div>
+                </div>
+
+                <div class="mb-4">
+                   <div id="weaponGrid" class="grid grid-cols-7 sm:grid-cols-10 lg:grid-cols-14 gap-1 bg-albion-900 border border-gray-700 rounded-lg p-3 max-h-[240px] overflow-y-auto custom-scroll shadow-inner">
+                      <!-- JS Dolduracak -->
+                   </div>
+                </div>
+
+                <input type="hidden" id="selectedWeaponId" value="">
+                <input type="hidden" id="selectedWeaponName" value="">
+
+                <div class="flex items-center justify-between bg-[#0a0d14] border border-gray-700 p-3 rounded-lg shadow-inner mb-4">
+                   <div class="flex items-center">
+                      <div id="selectedWeaponIcon" class="w-10 h-10 bg-black/60 border border-gray-600 rounded-lg flex items-center justify-center mr-4 shadow-md">
+                         <i class="fa-solid fa-gavel text-2xl text-gray-600"></i>
+                      </div>
+                      <div>
+                         <div class="text-[10px] text-gray-500 uppercase font-black tracking-widest mb-0.5">Hedef Eşya</div>
+                         <div id="selectedWeaponText" class="text-white font-bold text-sm">Lütfen Yukarıdan Bir Eşya Seçin</div>
+                      </div>
+                   </div>
+                </div>
+
+                <div>
+                  <label class="block text-sm font-bold text-gray-400 mb-1">Ek Notlar / İsteğe Bağlı</label>
+                  <input type="text" id="buildExtra" placeholder="Örn: Ucuz olsun, hareket hızı yüksek olsun" class="w-full bg-albion-900 border border-gray-600 rounded-lg p-3 text-white focus:ring-2 focus:ring-albion-accent outline-none transition-colors">
+                </div>
+                
+                <button type="button" id="btnPersonalSubmit" disabled class="w-full bg-gray-600 text-gray-400 cursor-not-allowed font-black py-4 px-4 rounded-xl transition-transform flex justify-center items-center mt-4 shadow-lg uppercase tracking-wider text-lg">
+                  <i class="fa-solid fa-robot mr-2"></i> Çift Set Olarak Oluştur (PvE & PvP)
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- View 2: Group Content Build Form -->
+          <div id="aiViewGroup" class="hidden animate-fade-in max-w-4xl mx-auto">
+            <div class="mb-6">
+              <h2 class="text-2xl font-bold text-white mb-1">Content Build (Grup & Meta)</h2>
+              <p class="text-gray-400">Her grup içeriği için hazır meta kompozisyonları: Tank, Şifacı, Destek ve DPS rollerinin tam setleri (silah, kafalık, gövdelik, ayakkabı, pelerin, yemek, iksir) — güncel 2026 meta, doğrulanmış eşya ID'leriyle.</p>
+            </div>
+            
+            <div class="bg-albion-800 p-6 rounded-xl border border-gray-700 mb-8 shadow-lg transition-colors">
+              <div id="aiGroupForm" class="space-y-4">
+                <div>
+                  <label class="block text-sm font-bold text-gray-400 mb-1" data-i18n="aiBuild-contentLabel">Oynamak İstediğiniz İçerik</label>
+                  <!-- Seçenekler data/group-comps.js içindeki AO_GROUP_COMPS'ten doldurulur -->
+                  <select id="buildContentGroup" class="w-full bg-albion-900 border border-gray-600 rounded-lg p-3 text-white focus:ring-2 focus:ring-albion-accent outline-none transition-colors cursor-pointer text-lg font-semibold">
+                    <option value="" disabled selected>İçerik yükleniyor...</option>
+                  </select>
+                </div>
+                <button type="button" id="btnGroupSubmit" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-black py-3 px-4 rounded-lg transition-transform hover:scale-[1.01] flex justify-center items-center mt-2 shadow-lg uppercase tracking-wider text-lg">
+                  <i class="fa-solid fa-users-viewfinder mr-2"></i> <span data-i18n="aiBuild-submitGroup">Meta Kompozisyonunu Getir</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- View 3: Manuel Build Oluşturucu -->
+          <div id="aiViewMaker" class="hidden">
+            <div id="buildMakerApp" class="w-full"></div>
+          </div>
+
+          <!-- View 4: Build Kütüphanesi (topluluk verisi, otomatik senkron) -->
+          <div id="aiViewLibrary" class="hidden max-w-6xl mx-auto w-full">
+            <div id="buildLibraryApp" class="w-full"></div>
+          </div>
+
+          <!-- Shared AI Loading & Result Containers -->
+          <div id="aiBuildLoading" class="hidden flex-col items-center justify-center py-12">
+            <div class="relative flex items-center justify-center w-24 h-24 bg-black/40 rounded-full border border-albion-accent shadow-[0_0_20px_rgba(212,175,55,0.4)] mb-6">
+              <i class="fa-solid fa-atom text-5xl text-albion-accent animate-[spin_6s_linear_infinite]"></i>
+              <i class="fa-solid fa-robot absolute text-2xl text-white animate-pulse"></i>
+            </div>
+            <p class="text-gray-400 font-bold" data-i18n="aiBuild-loading">Yapay Zeka build'i hazırlıyor, lütfen bekleyin...</p>
+          </div>
+          
+          <div id="aiBuildResult" class="hidden space-y-6"></div>
+
+        </div>
+      </div>
+    </section>
+
+
+<!-- ═══ HARİTALAR (eski pages/maps.html) ═══ -->
+<section id="tab-maps" class="tab-content hidden h-full flex-col animate-fade-in">
+  <div class="legacy-view">
+<!-- SAYFA BAŞLIĞI -->
+<div class="maps-page-header">
+  <div class="maps-page-header-inner">
+    <div class="page-badge"><span class="ai-dot"></span><span data-tr="Dünya Haritası &amp; Zone Rehberi" data-en="World Map &amp; Zone Guide">Dünya Haritası &amp; Zone Rehberi</span></div>
+    <h1 data-tr="Harita &amp; Zonlar" data-en="Maps &amp; Zones">Harita &amp; Zonlar</h1>
+    <p data-tr="Zone tipleri, crafting bonusları, Avalon yolları — tam rehber" data-en="Zone types, crafting bonuses, Avalon roads — complete guide">Zone tipleri, crafting bonusları, Avalon yolları — tam rehber</p>
+  </div>
+</div>
+
+<!-- VIEW SEKME ÇUBUĞU -->
+<div class="maps-view-bar">
+  <div class="maps-view-bar-inner">
+    <button class="map-view-tab active" data-view="zones" onclick="switchView('zones')">
+      🗺️ <span data-tr="Bölgeler & Bonuslar" data-en="Zones & Bonuses">Bölgeler &amp; Bonuslar</span>
+    </button>
+    <button class="map-view-tab" data-view="avalon" onclick="switchView('avalon')">
+      🟣 <span data-tr="Roads of Avalon" data-en="Roads of Avalon">Roads of Avalon</span>
+    </button>
+    <button class="map-view-tab" data-view="atlas" onclick="switchView('atlas')">
+      🌍 <span data-tr="Dünya Atlası" data-en="World Atlas">Dünya Atlası</span>
+    </button>
+    <button class="map-view-tab" data-view="map" onclick="switchView('map')">
+      🔗 <span data-tr="Bağlantı Haritası (BFS)" data-en="Connection Map (BFS)">Bağlantı Haritası (BFS)</span>
+    </button>
+    <div class="mvb-search-wrap">
+      <span class="mf-icon">🔍</span>
+      <input type="text" id="mapSearch" class="mf-input" placeholder="Zone ara..." oninput="onMapSearch(this.value)" autocomplete="off"/>
+      <div class="mkt-search-dd" id="mapSearchDd"></div>
+    </div>
+    <div class="mvb-count"><span id="zoneCount">—</span> <span data-tr="zone" data-en="zones">zone</span></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════ -->
+<!-- GÖRÜNÜM 1: BÖLGELER & BONUSLAR (KARTLAR) -->
+<!-- ═══════════════════════════════════════════════ -->
+<div id="view-zones" class="view-container" style="display:block">
+  <!-- Zone Filtresi -->
+  <div class="maps-filter-bar">
+    <div class="maps-filter-bar-inner">
+      <button class="map-filter-btn active" onclick="filterZones('all',this)" data-tr="Tümü" data-en="All">Tümü</button>
+      <button class="map-filter-btn zone-btn-blue" onclick="filterZones('SAFEAREA',this)">🔵 Blue Zone</button>
+      <button class="map-filter-btn zone-btn-yellow" onclick="filterZones('YELLOW',this)">🟡 Yellow Zone</button>
+      <button class="map-filter-btn zone-btn-red" onclick="filterZones('RED',this)">🔴 Red Zone</button>
+      <button class="map-filter-btn zone-btn-black" onclick="filterZones('BLACK',this)">⚫ Black Zone</button>
+      <button class="map-filter-btn zone-btn-road" onclick="filterZones('ROAD',this)">🟣 Road of Avalon</button>
+      <button class="map-filter-btn zone-btn-mist" onclick="filterZones('MIST',this)">🌫️ Mist Zone</button>
+    </div>
+  </div>
+
+  <div class="zones-content">
+    <div id="bonus-section"></div>
+    <div id="zone-gallery" class="zone-gallery"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════ -->
+<!-- GÖRÜNÜM 2: ROADS OF AVALON -->
+<!-- ═══════════════════════════════════════════════ -->
+<div id="view-avalon" class="view-container" style="display:none">
+  <div class="zones-content" id="avalon-section"></div>
+</div>
+
+<!-- ═══════════════════════════════════════════════ -->
+<!-- GÖRÜNÜM 3: CANVAS HARITA + BFS ROTA -->
+<!-- ═══════════════════════════════════════════════ -->
+<div id="view-map" class="view-container maps-layout" style="display:none">
+  <!-- SOL: ROTA BULUCU -->
+  <div class="maps-sidebar">
+    <div class="msb-header">
+      <span class="msb-title" data-tr="Rota Bulucu" data-en="Pathfinder">Rota Bulucu</span>
+      <span class="msb-count" id="mapSideCount">BFS</span>
+    </div>
+
+    <!-- Zone Filtreleri (canvas için) -->
+    <div class="msb-filters">
+      <button class="map-filter-btn active" onclick="filterZones('all',this)" data-tr="Tümü" data-en="All">Tümü</button>
+      <button class="map-filter-btn" onclick="filterZones('SAFEAREA',this)">🔵</button>
+      <button class="map-filter-btn" onclick="filterZones('YELLOW',this)">🟡</button>
+      <button class="map-filter-btn" onclick="filterZones('RED',this)">🔴</button>
+      <button class="map-filter-btn" onclick="filterZones('BLACK',this)">⚫</button>
+      <button class="map-filter-btn" onclick="filterZones('ROAD',this)">🟣</button>
+    </div>
+
+    <!-- Rota Girdileri -->
+    <div class="route-section">
+      <div class="route-input-wrap">
+        <span class="route-lbl" data-tr="Başlangıç:" data-en="Start:">Başlangıç:</span>
+        <input type="text" id="routeFrom" class="route-inp" readonly onclick="openZonePicker('from')" placeholder="Zone seç..."/>
+      </div>
+      <button class="route-swap" onclick="swapRoute()">⇅</button>
+      <div class="route-input-wrap">
+        <span class="route-lbl" data-tr="Hedef:" data-en="Target:">Hedef:</span>
+        <input type="text" id="routeTo" class="route-inp" readonly onclick="openZonePicker('to')" placeholder="Zone seç..."/>
+      </div>
+      <div class="route-action-btns">
+        <button class="btn-calc" onclick="calcRoute()" data-tr="Rota Bul" data-en="Find Route">Rota Bul</button>
+        <button class="btn-clear" onclick="clearRoute()" data-tr="Temizle" data-en="Clear">Temizle</button>
+      </div>
+      <div id="routeResult" class="route-result" style="display:none">
+        <div class="route-stats" id="routeStats"></div>
+        <div class="route-steps" id="routeSteps"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ORTA: CANVAS -->
+  <div class="maps-canvas-wrap">
+    <div class="canvas-controls">
+      <button onclick="zoomIn()" title="Yakınlaştır">+</button>
+      <button onclick="zoomOut()" title="Uzaklaştır">−</button>
+      <button onclick="resetView()" title="Sıfırla">⊞</button>
+    </div>
+    <div id="mapCanvas" style="width:100%; height:100%; border-radius: 8px; z-index: 10;"></div>
+    <div class="canvas-hint">🖱️ Sürükle &amp; Yakınlaştır · 🔗 Bağlantılar <a href="https://github.com/ao-data/ao-bin-dumps" target="_blank" rel="noopener" style="color:#c9a84c">ao-bin-dumps</a> grid geometrisinden türetilmiştir · <a href="https://albiononline2d.com/en/map" target="_blank" rel="noopener" style="color:#c9a84c">albiononline2d raster harita ↗</a></div>
+  </div>
+
+  <!-- SAĞ: DETAY PANELİ -->
+  <div class="maps-detail-panel">
+    <div class="detail-box">
+      <div id="detailEmpty" class="detail-empty">
+        <div class="de-icon">🗺️</div>
+        <p data-tr="Haritadan bir zone seçin" data-en="Select a zone from the map">Haritadan bir zone seçin</p>
+      </div>
+      <div id="detailContent" style="display:none"></div>
+    </div>
+  </div>
+</div>
+  </div>
+</section>
+
+
+<!-- GÖRÜNÜM 4: GERÇEK DÜNYA ATLASI -->
+<div id="view-atlas" class="view-container" style="display:none">
+  <div class="atlas-wrap">
+    <div class="atlas-main">
+      <div id="atlasMap" class="atlas-map"></div>
+      <div class="atlas-hint">🖱️ Sürükle &amp; tekerlekle yakınlaştır · her halka bir zone</div>
+    </div>
+    <aside class="atlas-side">
+      <div class="atlas-title">🌍 <span data-tr="Dünya Haritası" data-en="World Map">Dünya Haritası</span></div>
+      <p class="atlas-desc" data-tr="Oyundaki gerçek dünya haritası: 7 kıta, kraliyet adaları ve Outlands. Bölge kartlarına tıklayınca yakınlaştırılabilir gerçek bölge haritası açılır." data-en="The real in-game world map: seven continents, royal islands and the Outlands. Click any zone card to open its zoomable real map.">Oyundaki gerçek dünya haritası: 7 kıta, kraliyet adaları ve Outlands. Bölge kartlarına tıklayınca yakınlaştırılabilir gerçek bölge haritası açılır.</p>
+      <div class="atlas-legend">
+        <span><i style="background:#3b82f6"></i> Blue</span>
+        <span><i style="background:#eab308"></i> Yellow</span>
+        <span><i style="background:#ef4444"></i> Red</span>
+        <span><i style="background:#6b7280"></i> Black</span>
+        <span><i style="background:#8b5cf6"></i> Avalon</span>
+        <span><i style="background:#06b6d4"></i> Mist</span>
+      </div>
+      <a class="atlas-link" href="https://albiononline.th.gl/maps/World" target="_blank" rel="noopener">albiononline.th.gl ↗</a>
+    </aside>
+  </div>
+</div>
+
+<!-- ZONE HARİTA DETAY PENCERESİ -->
+<div id="zoneModal" class="zm-overlay">
+  <div class="zm-panel" role="dialog" aria-modal="true" aria-labelledby="zmTitle">
+    <div class="zm-head">
+      <div class="zm-head-main">
+        <div class="zm-title" id="zmTitle">Zone</div>
+        <div class="zm-badges" id="zmBadges"></div>
+      </div>
+      <button type="button" class="zm-close" data-zm-close aria-label="Close">✕</button>
+    </div>
+    <div class="zm-map-wrap">
+      <div id="zmMap" class="zm-map"></div>
+    </div>
+    <div class="zm-body">
+      <div class="zm-bonus" id="zmBonus"></div>
+      <div class="zm-exits" id="zmExits"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ REHBERLER (eski pages/guides.html) ═══ -->
+<section id="tab-guides" class="tab-content hidden h-full flex-col animate-fade-in">
+  <div class="legacy-view">
+<!-- BAŞLIK -->
+  <div class="page-header">
+    <div class="page-header-inner">
+      <div class="page-badge"><span class="ai-dot"></span><span data-tr="Gemini AI Destekli Rehberler" data-en="Gemini AI Powered Guides">Gemini AI Destekli Rehberler</span></div>
+      <h1 data-tr="Rehberler & Stratejiler" data-en="Guides & Strategies">Rehberler & Stratejiler</h1>
+      <p data-tr="Başlangıç rehberinden ileri stratejilere — AI destekli, Türkçe, güncel" data-en="From beginner guides to advanced strategies — AI powered, multilingual, up-to-date">Başlangıç rehberinden ileri stratejilere — AI destekli, Türkçe, güncel</p>
+    </div>
+  </div>
+
+  <div class="guides-layout">
+
+    <!-- SOL PANEL: KATEGORİLER -->
+    <aside class="guides-sidebar">
+      <div class="sidebar-search-wrap">
+        <span class="ss-icon">🔍</span>
+        <input type="text" id="guideSearch" class="sidebar-search"
+          data-ph-tr="Rehber ara..." data-ph-en="Search guides..."
+          placeholder="Rehber ara..." oninput="filterGuides(this.value)"/>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="sidebar-section-title" data-tr="📚 Kategoriler" data-en="📚 Categories">📚 Kategoriler</div>
+        <div class="sidebar-cats" id="sidebarCats">
+          <div class="scat active" data-cat="all" onclick="selectCat('all',this)">
+            <span class="scat-icon">🌟</span><span data-tr="Tüm Rehberler" data-en="All Guides">Tüm Rehberler</span>
+          </div>
+          <div class="scat" data-cat="beginner" onclick="selectCat('beginner',this)">
+            <span class="scat-icon">🎯</span><span data-tr="Başlangıç" data-en="Beginner">Başlangıç</span>
+          </div>
+          <div class="scat" data-cat="build" onclick="selectCat('build',this)">
+            <span class="scat-icon">🛡️</span><span data-tr="Build Rehberleri" data-en="Build Guides">Build Rehberleri</span>
+          </div>
+          <div class="scat" data-cat="economy" onclick="selectCat('economy',this)">
+            <span class="scat-icon">💹</span><span data-tr="Ekonomi" data-en="Economy">Ekonomi</span>
+          </div>
+          <div class="scat" data-cat="zone" onclick="selectCat('zone',this)">
+            <span class="scat-icon">🗺️</span><span data-tr="Bölge Rehberleri" data-en="Zone Guides">Bölge Rehberleri</span>
+          </div>
+          <div class="scat" data-cat="pvp" onclick="selectCat('pvp',this)">
+            <span class="scat-icon">⚔️</span><span data-tr="PvP Stratejileri" data-en="PvP Strategies">PvP Stratejileri</span>
+          </div>
+          <div class="scat" data-cat="pve" onclick="selectCat('pve',this)">
+            <span class="scat-icon">🐉</span><span data-tr="PvE & Fame" data-en="PvE & Fame">PvE & Fame</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="sidebar-section-title" data-tr="🤖 AI Rehber Oluştur" data-en="🤖 Generate AI Guide">🤖 AI Rehber Oluştur</div>
+        <div class="ai-gen-box">
+          <textarea id="aiGenPrompt" class="ai-gen-input" rows="3"
+            data-ph-tr="Hangi konuda rehber istiyorsun? (örn: T6 deri zırh crafting kârı, Solo corrupted dungeon build, Black Market flip stratejisi...)"
+            data-ph-en="What guide do you need? (e.g. T6 leather armor crafting profit, Solo corrupted dungeon build, Black Market flip strategy...)"
+            placeholder="Hangi konuda rehber istiyorsun?"></textarea>
+          <div class="ai-gen-opts">
+            <select id="aiGenLang" class="ai-gen-select">
+              <option value="tr">🇹🇷 Türkçe</option>
+              <option value="en">🇬🇧 English</option>
+              <option value="ru">🇷🇺 Русский</option>
+            </select>
+            <select id="aiGenLevel" class="ai-gen-select">
+              <option value="beginner" data-tr="Başlangıç" data-en="Beginner">Başlangıç</option>
+              <option value="mid" data-tr="Orta" data-en="Mid">Orta</option>
+              <option value="advanced" data-tr="İleri" data-en="Advanced">İleri</option>
+            </select>
+          </div>
+          <button class="ai-gen-btn" onclick="generateGuide()">
+            <span class="ai-dot"></span>
+            <span data-tr="AI Rehber Oluştur" data-en="Generate AI Guide">AI Rehber Oluştur</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="sidebar-section-title" data-tr="🔥 Popüler Konular" data-en="🔥 Popular Topics">🔥 Popüler Konular</div>
+        <div class="popular-topics">
+          <span class="topic-tag" onclick="quickGuide('T8 Gathering rotasyonu')">T8 Gathering</span>
+          <span class="topic-tag" onclick="quickGuide('Black Market flip stratejisi')">BM Flip</span>
+          <span class="topic-tag" onclick="quickGuide('Brecilien başlangıç rehberi')">Brecilien</span>
+          <span class="topic-tag" onclick="quickGuide('Solo Corrupted Dungeon build')">Solo CD</span>
+          <span class="topic-tag" onclick="quickGuide('T6 Claymore PvP build')">Claymore</span>
+          <span class="topic-tag" onclick="quickGuide('Destiny Board optimizasyonu')">Destiny Board</span>
+          <span class="topic-tag" onclick="quickGuide('ZvZ Healer build')">ZvZ Healer</span>
+          <span class="topic-tag" onclick="quickGuide('Silver kazanma yolları başlangıç')">Silver Farm</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- SAĞ PANEL: İÇERİK -->
+    <div class="guides-content">
+
+      <!-- REHBER KARTLARİ -->
+      <div id="guideCards" class="guide-cards-grid">
+        <!-- JS doldurur -->
+      </div>
+
+      <!-- REHBER DETAY / AI İÇERİK -->
+      <div id="guideDetail" class="guide-detail" style="display:none">
+        <div class="gd-header">
+          <button class="gd-back" onclick="closeDetail()" data-tr="← Geri" data-en="← Back">← Geri</button>
+          <div class="gd-actions">
+            <button class="gd-action-btn" onclick="copyGuide()" data-tr="📋 Kopyala" data-en="📋 Copy">📋 Kopyala</button>
+            <button class="gd-action-btn" onclick="regenerateGuide()" data-tr="🔄 Yeniden Üret" data-en="🔄 Regenerate">🔄 Yeniden Üret</button>
+          </div>
+        </div>
+        <div id="guideDetailContent" class="gd-content"></div>
+        <div id="guideVideoSection" class="guide-video-section" style="display:none">
+          <h3 data-tr="🎬 İlgili Videolar" data-en="🎬 Related Videos">🎬 İlgili Videolar</h3>
+          <div id="guideVideos" class="guide-videos-grid"></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- AI SORU-CEVAP CHAT (sabit alt panel) -->
+  <div class="ai-chat-panel" id="aiChatPanel">
+    <div class="ai-chat-header" onclick="toggleChat()">
+      <div class="ai-chat-title">
+        <span class="ai-dot"></span>
+        <span data-tr="Gemini AI — Albion Soruları" data-en="Gemini AI — Albion Questions">Gemini AI — Albion Soruları</span>
+      </div>
+      <span class="ai-chat-toggle" id="chatToggleIcon">▲</span>
+    </div>
+    <div class="ai-chat-body" id="aiChatBody">
+      <div class="ai-chat-messages" id="aiChatMessages">
+        <div class="ai-msg ai-msg-bot">
+          <div class="ai-msg-avatar">AI</div>
+          <div class="ai-msg-text" data-tr="Merhaba! Albion Online hakkında her şeyi sorabilirsin. Build, ekonomi, bölge, strateji — Gemini ile Türkçe yanıt alırsın." data-en="Hello! Ask me anything about Albion Online. Build, economy, zones, strategy — I'll answer in your language.">
+            Merhaba! Albion Online hakkında her şeyi sorabilirsin. Build, ekonomi, bölge, strateji — Gemini ile Türkçe yanıt alırsın.
+          </div>
+        </div>
+      </div>
+      <div class="ai-chat-input-row">
+        <input type="text" id="aiChatInput" class="ai-chat-input"
+          data-ph-tr="Albion hakkında bir şey sor... (örn: T6 yay ile nasıl para kazanırım?)"
+          data-ph-en="Ask about Albion... (e.g. How to make silver with T6 bow?)"
+          placeholder="Albion hakkında bir şey sor..."
+          onkeydown="if(event.key==='Enter')sendChatMsg()"/>
+        <button class="ai-chat-send" onclick="sendChatMsg()">
+          <span data-tr="Gönder" data-en="Send">Gönder</span>
+        </button>
+      </div>
+    </div>
+  </div>
+  </div>
+</section>
+
+
+<!-- ═══ ARAÇLAR (eski pages/tools.html) ═══ -->
+<section id="tab-tools" class="tab-content hidden h-full flex-col animate-fade-in">
+  <div class="legacy-view">
+<div class="tools-hero">
+    <h1 class="tools-h1" data-tr="Araçlar" data-en="Tools">Araçlar</h1>
+    <p class="tools-sub" data-tr="Grup kompozisyonu, PvP killboard istatistikleri ve PvE rehberleri — hepsi tek yerde." data-en="Party composition, PvP killboard statistics and PvE guides — all in one place.">Grup kompozisyonu, PvP killboard istatistikleri ve PvE rehberleri — hepsi tek yerde.</p>
+  </div>
+
+  <div class="tools-tabs" role="tablist">
+    <button class="tools-tab active" data-tool-tab="party" aria-selected="true">🛡️ <span data-tr="Party Builder" data-en="Party Builder">Party Builder</span></button>
+    <button class="tools-tab" data-tool-tab="killboard" aria-selected="false">📊 <span data-tr="Killboard Analizi" data-en="Killboard Analysis">Killboard Analizi</span></button>
+    <button class="tools-tab" data-tool-tab="pve" aria-selected="false">🐉 <span data-tr="Avalon & HCE" data-en="Avalon & HCE">Avalon &amp; HCE</span></button>
+    <button class="tools-tab" data-tool-tab="watch" aria-selected="false">⭐ <span data-tr="Fiyat Takibi" data-en="Price Watchlist">Fiyat Takibi</span></button>
+  </div>
+
+  <!-- ═══ PARTY BUILDER ═══ -->
+  <section id="tool-party" class="tool-panel active">
+    <div class="tp-controls">
+      <div class="tp-btn-group" id="partyFormats"></div>
+      <label class="tp-slider-label">
+        <span data-tr="Parti boyutu" data-en="Party size">Parti boyutu</span>
+        <input type="range" id="partySize" min="5" max="20" value="7" />
+        <span id="partySizeVal" class="tp-size-val">7</span>
+      </label>
+    </div>
+    <p class="tp-format-desc" id="partyFormatDesc"></p>
+    <div class="tp-roles" id="partyRoles"></div>
+    <div class="tp-two-col">
+      <div class="tp-box">
+        <h3>⚡ <span data-tr="Kritik Sinerjiler" data-en="Key Synergies">Kritik Sinerjiler</span></h3>
+        <div id="partySynergies"></div>
+      </div>
+      <div class="tp-box">
+        <h3>🍗 <span data-tr="Yemek & İksir" data-en="Food & Potions">Yemek &amp; İksir</span></h3>
+        <div id="partyConsumables"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ KILLBOARD ANALİZİ ═══ -->
+  <section id="tool-killboard" class="tool-panel">
+    <div class="tp-controls">
+      <div class="tp-btn-group" id="kbServers">
+        <button class="tp-btn active" data-kb-server="eu">EU</button>
+        <button class="tp-btn" data-kb-server="us">US</button>
+        <button class="tp-btn" data-kb-server="asia">ASIA</button>
+      </div>
+      <div class="tp-btn-group" id="kbWindows">
+        <button class="tp-btn" data-kb-window="3">3 saat</button>
+        <button class="tp-btn active" data-kb-window="6">6 saat</button>
+        <button class="tp-btn" data-kb-window="12">12 saat</button>
+        <button class="tp-btn" data-kb-window="0">Tümü</button>
+      </div>
+      <button class="tp-btn" id="kbRefresh" title="Veriyi yeniden çek" aria-label="Veriyi yeniden çek">⟳ Yenile</button>
+    </div>
+    <div class="kb-source" id="kbSourceLine">…</div>
+    <div class="kb-stats" id="kbStats"></div>
+    <div class="kb-charts">
+      <div class="tp-box">
+        <h3>🕐 <span id="kbTitleHourly" data-tr="Saatlik Kill Dağılımı" data-en="Hourly Kill Distribution">Saatlik Kill Dağılımı</span></h3>
+        <div class="kb-chart-wrap"><canvas id="kbChartHourly"></canvas></div>
+      </div>
+      <div class="tp-box">
+        <h3>⚡ <span id="kbTitleIP" data-tr="Saatlik Ortalama IP (Killer vs Victim)" data-en="Hourly Avg IP (Killer vs Victim)">Saatlik Ortalama IP (Killer vs Victim)</span></h3>
+        <div class="kb-chart-wrap"><canvas id="kbChartIP"></canvas></div>
+      </div>
+      <div class="tp-box">
+        <h3>⚔️ <span data-tr="En Çok Kullanılan Silahlar" data-en="Most Used Weapons">En Çok Kullanılan Silahlar</span></h3>
+        <div class="tp-btn-group kb-side-toggle" id="kbWeaponSide">
+          <button class="tp-btn active" data-kb-side="killer" data-tr="Öldüren" data-en="Killer">Öldüren</button>
+          <button class="tp-btn" data-kb-side="victim" data-tr="Ölen" data-en="Victim">Ölen</button>
+        </div>
+        <div class="kb-chart-wrap"><canvas id="kbChartWeapons"></canvas></div>
+      </div>
+    </div>
+    <p class="kb-note" data-tr="Veri önce tarayıcıdan canlı gameinfo API'sinden denenir; sunucu CORS başlığı göndermediği için genellikle bot feed'i (data/pvp-feed.json) kullanılır. Bot her 5 dakikada bir 3 sunucudan ~200'er kill yazar; grafikler bu örneklemden üretilir, 3/6/12 saat filtreleri örneklemin kapsadığı aralığa göre daralır." data-en="The browser first tries the live gameinfo API; because the server sends no CORS header the bot feed (data/pvp-feed.json) is normally used. The bot writes ~200 kills per server for all three servers every 5 minutes; charts are built from that sample and the 3/6/12h filters shrink to the range the sample covers.">Veri önce tarayıcıdan canlı gameinfo API'sinden denenir; sunucu CORS başlığı göndermediği için genellikle bot feed'i (data/pvp-feed.json) kullanılır. Bot her 5 dakikada bir 3 sunucudan ~200'er kill yazar; grafikler bu örneklemden üretilir, 3/6/12 saat filtreleri örneklemin kapsadığı aralığa göre daralır.</p>
+  </section>
+
+  <!-- ═══ AVALON & HCE ═══ -->
+  <section id="tool-pve" class="tool-panel">
+    <div class="tp-controls">
+      <div class="tp-btn-group" id="pveSubTabs">
+        <button class="tp-btn active" data-pve-tab="avalon">🏰 <span data-tr="Avalon Dungeon" data-en="Avalon Dungeon">Avalon Dungeon</span></button>
+        <button class="tp-btn" data-pve-tab="hce">🗺️ <span data-tr="Hardcore Expedition" data-en="Hardcore Expedition">Hardcore Expedition</span></button>
+      </div>
+    </div>
+    <div id="pveAvalon"></div>
+    <div id="pveHce" style="display:none"></div>
+  </section>
+
+  <!-- ═══ FİYAT TAKİBİ ═══ -->
+  <section id="tool-watch" class="tool-panel">
+    <div class="tp-controls" style="flex-wrap:wrap;gap:8px">
+      <div style="position:relative;flex:1;min-width:240px">
+        <input id="watchSearch" type="search" autocomplete="off" aria-label="Takip listesine eşya ekle" aria-describedby="watchMeta"
+          placeholder="Eşya ara (örn. kılıç, pelerin, iksir)"
+          class="w-full bg-albion-800 border border-gray-500 rounded p-2.5 text-white focus:ring-2 focus:ring-albion-accent outline-none placeholder-gray-500">
+        <div id="watchSuggest" role="listbox" aria-label="Eşya önerileri"
+          style="display:none;position:absolute;top:100%;left:0;right:0;z-index:30;margin-top:4px;max-height:260px;overflow:auto;background:#141414;border:1px solid #333;border-radius:8px;box-shadow:0 12px 28px rgba(0,0,0,0.5)"></div>
+      </div>
+      <button type="button" id="watchBildirim" aria-pressed="false"
+        style="background:transparent;border:1px solid #3a3a3a;color:#ccc;border-radius:6px;padding:6px 10px;font-size:11.5px;cursor:pointer">🔔 Bildirim aç</button>
+      <button type="button" id="watchRefresh"
+        class="bg-albion-accent hover:bg-albion-accent_hover text-black font-bold px-4 py-2 rounded-lg text-sm transition-colors">⟳ Fiyatları yenile</button>
+    </div>
+    <p id="watchMeta" class="tp-format-desc" role="status" aria-live="polite">Takip listesi hazırlanıyor…</p>
+    <div id="watchTable" style="background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.08);border-radius:10px;overflow:hidden"></div>
+    <p style="font-size:10.5px;color:var(--text-muted);margin-top:8px">
+      Fiyatlar albion-online-data.com üzerinden tüm şehirler için alınır; kalite 1, alış/satış uç değerleri gösterilir.
+      Hedef fiyat girerseniz satış fiyatı hedefin altına düştüğünde satır işaretlenir.
+    </p>
+  </section>
+  </div>
+</section>
+
+    <section id="tab-atolye" class="tab-content hidden h-full flex-col animate-fade-in">
+      <div class="legacy-view">
+        <div class="tools-hero">
+          <h1 class="tools-h1">Atölye</h1>
+          <p class="tools-sub">Rafine, yemek, iksir ve kasap kârı; çiftlik planlayıcı; fame hedefi; yaratık veritabanı ve oyuncu/lonca profili — hepsi gerçek oyun verisiyle.</p>
+        </div>
+
+        <div class="tools-tabs" role="tablist">
+          <button class="tools-tab atolye-sekme active" data-atolye="uretim" aria-selected="true">🏭 <span>Üretim Kârı</span></button>
+          <button class="tools-tab atolye-sekme" data-atolye="ciftlik" aria-selected="false">🌾 <span>Çiftlik</span></button>
+          <button class="tools-tab atolye-sekme" data-atolye="fame" aria-selected="false">★ <span>Fame</span></button>
+          <button class="tools-tab atolye-sekme" data-atolye="moblar" aria-selected="false">🐉 <span>Yaratıklar</span></button>
+          <button class="tools-tab atolye-sekme" data-atolye="yetenekler" aria-selected="false">✨ <span>Yetenekler</span></button>
+          <button class="tools-tab atolye-sekme" data-atolye="oyuncu" aria-selected="false">👤 <span>Oyuncu &amp; Lonca</span></button>
+          <button class="tools-tab atolye-sekme" data-atolye="savaslar" aria-selected="false">⚔️ <span>Savaşlar</span></button>
+          <button class="tools-tab atolye-sekme" data-atolye="spec" aria-selected="false">🧮 <span>Spec</span></button>
+          <button class="tools-tab atolye-sekme" data-atolye="paylasim" aria-selected="false">💰 <span>Paylaşım</span></button>
+          <button class="tools-tab atolye-sekme" data-atolye="oturum" aria-selected="false">🎧 <span>Oturum</span></button>
+        </div>
+
+        <!-- ÜRETİM -->
+        <section id="atolye-uretim" class="atolye-panel active">
+          <div class="tp-controls" style="flex-wrap:wrap;gap:8px">
+            <div class="tp-btn-group">
+              <button type="button" class="tp-btn active" data-uretim-tip="refine">⛏️ Rafine</button>
+              <button type="button" class="tp-btn" data-uretim-tip="cook">🍲 Yemek</button>
+              <button type="button" class="tp-btn" data-uretim-tip="alchemy">⚗️ İksir</button>
+              <button type="button" class="tp-btn" data-uretim-tip="butcher">🥩 Kasap</button>
+            </div>
+            <label class="tp-slider-label" style="gap:6px">
+              <span>Şehir</span>
+              <select id="uretimSehir" aria-label="Üretim şehri" style="background:#141414;border:1px solid #333;border-radius:6px;padding:5px 7px;color:#fff;font-size:12px"></select>
+            </label>
+            <label class="tp-slider-label" style="gap:6px">
+              <span>Üretim bonusu (pp)</span>
+              <input type="number" id="uretimOran" min="0" max="80" step="1" value="18" aria-label="Üretim bonusu puanı"
+                style="width:66px;background:#141414;border:1px solid #333;border-radius:6px;padding:5px 7px;color:#fff;font-size:12px">
+            </label>
+            <label class="tp-slider-label" style="gap:5px;cursor:pointer">
+              <input type="checkbox" id="uretimOdak" style="accent-color:#00d4aa">
+              <span>Odak (+59)</span>
+            </label>
+            <label class="tp-slider-label" style="gap:5px;cursor:pointer">
+              <input type="checkbox" id="uretimGunluk" style="accent-color:#00d4aa">
+              <span>Günlük bonus (+20)</span>
+            </label>
+            <label class="tp-slider-label" style="gap:6px">
+              <span>İstasyon ücreti</span>
+              <input type="number" id="uretimUcret" min="0" step="100" value="0" aria-label="İşlem başına istasyon ücreti"
+                style="width:82px;background:#141414;border:1px solid #333;border-radius:6px;padding:5px 7px;color:#fff;font-size:12px">
+            </label>
+            <button type="button" id="uretimYenile" style="background:transparent;border:1px solid #3a3a3a;color:#ccc;border-radius:6px;padding:6px 10px;font-size:11.5px;cursor:pointer">⟳ Fiyatları yenile</button>
+            <button type="button" id="uretimPaylas" style="background:transparent;border:1px solid #3a3a3a;color:#ccc;border-radius:6px;padding:6px 10px;font-size:11.5px;cursor:pointer">🔗 Bağlantıyı kopyala</button>
+          </div>
+          <div class="tp-controls" style="margin-top:8px">
+            <select id="uretimRecete" aria-label="Reçete seç"
+              style="flex:1;max-width:460px;background:#141414;border:1px solid #333;border-radius:6px;padding:7px 9px;color:#fff;font-size:12.5px"></select>
+          </div>
+          <p id="uretimDurum" class="tp-format-desc" role="status" aria-live="polite"></p>
+          <div id="uretimSonuc"></div>
+        </section>
+
+        <!-- ÇİFTLİK -->
+        <section id="atolye-ciftlik" class="atolye-panel">
+          <div class="tp-controls" style="flex-wrap:wrap;gap:8px">
+            <select id="ciftlikUrun" aria-label="Çiftlik ürünü"
+              style="flex:1;min-width:220px;max-width:400px;background:#141414;border:1px solid #333;border-radius:6px;padding:7px 9px;color:#fff;font-size:12.5px"></select>
+            <label class="tp-slider-label" style="gap:6px">
+              <span>Şehir</span>
+              <select id="ciftlikSehir" aria-label="Çiftlik şehri" style="background:#141414;border:1px solid #333;border-radius:6px;padding:5px 7px;color:#fff;font-size:12px"></select>
+            </label>
+            <label class="tp-slider-label" style="gap:6px">
+              <span>Hasat bonusu %</span>
+              <input type="number" id="ciftlikBonus" min="0" max="200" step="1" value="0" aria-label="Hasat bonusu yüzde"
+                style="width:66px;background:#141414;border:1px solid #333;border-radius:6px;padding:5px 7px;color:#fff;font-size:12px">
+            </label>
+            <label class="tp-slider-label" style="gap:6px">
+              <span>Tohum dönüşü %</span>
+              <input type="number" id="ciftlikDonus" min="0" max="100" step="1" value="0" aria-label="Tohum dönüş yüzdesi"
+                style="width:66px;background:#141414;border:1px solid #333;border-radius:6px;padding:5px 7px;color:#fff;font-size:12px">
+            </label>
+            <button type="button" id="ciftlikYenile" style="background:transparent;border:1px solid #3a3a3a;color:#ccc;border-radius:6px;padding:6px 10px;font-size:11.5px;cursor:pointer">⟳ Fiyatları yenile</button>
+          </div>
+          <p id="ciftlikDurum" class="tp-format-desc" role="status" aria-live="polite"></p>
+          <div id="ciftlikSonuc"></div>
+          <div id="adaTakvim" style="margin-top:14px"></div>
+        </section>
+
+        <!-- FAME -->
+        <section id="atolye-fame" class="atolye-panel">
+          <div class="tp-controls" style="flex-wrap:wrap;gap:8px">
+            <label class="tp-slider-label" style="gap:6px">
+              <span>Hedef fame</span>
+              <input type="number" id="fameHedef" min="0" step="10000" value="1000000" aria-label="Hedef fame"
+                style="width:130px;background:#141414;border:1px solid #333;border-radius:6px;padding:5px 7px;color:#fff;font-size:12px">
+            </label>
+            <div class="tp-btn-group">
+              <button type="button" class="tp-btn" data-fame-preset="50000">50K</button>
+              <button type="button" class="tp-btn" data-fame-preset="250000">250K</button>
+              <button type="button" class="tp-btn" data-fame-preset="1000000">1M</button>
+              <button type="button" class="tp-btn" data-fame-preset="5000000">5M</button>
+              <button type="button" class="tp-btn" data-fame-preset="25000000">25M</button>
+            </div>
+            <label class="tp-slider-label" style="gap:6px">
+              <span>Kill / dk</span>
+              <input type="number" id="fameKill" min="0.1" step="0.5" value="6" aria-label="Dakikada kill sayısı"
+                style="width:60px;background:#141414;border:1px solid #333;border-radius:6px;padding:5px 7px;color:#fff;font-size:12px">
+            </label>
+            <label class="tp-slider-label" style="gap:6px">
+              <span>Günlük saat</span>
+              <input type="number" id="fameSaat" min="0" step="0.5" value="2" aria-label="Günlük oyun saati"
+                style="width:60px;background:#141414;border:1px solid #333;border-radius:6px;padding:5px 7px;color:#fff;font-size:12px">
+            </label>
+          </div>
+          <div class="tp-controls" style="margin-top:8px;flex-wrap:wrap;gap:8px">
+            <div style="position:relative;flex:1;min-width:240px;max-width:420px">
+              <input type="search" id="fameMobArama" autocomplete="off" aria-label="Fame kaynağı yaratık ara" placeholder="Yaratık ara (örn. keeper, morgana)"
+                style="width:100%;background:#141414;border:1px solid #333;border-radius:6px;padding:7px 9px;color:#fff;font-size:12.5px">
+              <div id="fameOneri" role="listbox" aria-label="Yaratık önerileri"
+                style="display:none;position:absolute;top:100%;left:0;right:0;z-index:30;margin-top:4px;max-height:240px;overflow:auto;background:#141414;border:1px solid #333;border-radius:8px;box-shadow:0 12px 28px rgba(0,0,0,0.5)"></div>
+            </div>
+            <label class="tp-slider-label" style="gap:6px">
+              <span>Fame / kill</span>
+              <input type="number" id="fameMobFame" min="0" step="100" value="5000" aria-label="Kill başına fame"
+                style="width:96px;background:#141414;border:1px solid #333;border-radius:6px;padding:5px 7px;color:#fff;font-size:12px">
+            </label>
+          </div>
+          <div id="fameSonuc" style="margin-top:10px"></div>
+        </section>
+
+        <!-- YARATIKLAR -->
+        <section id="atolye-moblar" class="atolye-panel">
+          <div class="tp-controls" style="flex-wrap:wrap;gap:8px">
+            <input type="search" id="mobArama" autocomplete="off" aria-label="Yaratık ara" placeholder="Yaratık ara (örn. fanatic, bear)"
+              style="flex:1;min-width:220px;background:#141414;border:1px solid #333;border-radius:6px;padding:7px 9px;color:#fff;font-size:12.5px">
+            <select id="mobTier" aria-label="Tier filtresi" style="background:#141414;border:1px solid #333;border-radius:6px;padding:6px 8px;color:#fff;font-size:12px"></select>
+            <select id="mobFaction" aria-label="Faction filtresi" style="background:#141414;border:1px solid #333;border-radius:6px;padding:6px 8px;color:#fff;font-size:12px"></select>
+          </div>
+          <p id="mobDurum" class="tp-format-desc" role="status" aria-live="polite"></p>
+          <div id="mobListe" style="background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.08);border-radius:10px;overflow:hidden"></div>
+        </section>
+
+        <!-- YETENEKLER -->
+        <section id="atolye-yetenekler" class="atolye-panel">
+          <div class="tp-controls" style="flex-wrap:wrap;gap:8px">
+            <input type="search" id="yetenekArama" autocomplete="off" aria-label="Yetenek ara" placeholder="Yetenek ara (örn. buz, ok yağmuru, kalkan)"
+              style="flex:1;min-width:220px;background:#141414;border:1px solid #333;border-radius:6px;padding:7px 9px;color:#fff;font-size:12.5px">
+            <select id="yetenekTur" aria-label="Tür filtresi" style="background:#141414;border:1px solid #333;border-radius:6px;padding:6px 8px;color:#fff;font-size:12px">
+              <option value="">Tüm türler</option>
+              <option value="aktif">Aktif</option>
+              <option value="kanal">Kanal</option>
+              <option value="aç-kapa">Aç-kapa</option>
+              <option value="pasif">Pasif</option>
+            </select>
+          </div>
+          <p id="yetenekDurum" class="tp-format-desc" role="status" aria-live="polite"></p>
+          <div id="yetenekListe" style="background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.08);border-radius:10px;overflow:hidden"></div>
+        </section>
+
+        <!-- SAVAŞLAR -->
+        <section id="atolye-savaslar" class="atolye-panel">
+          <div class="tp-controls" style="flex-wrap:wrap;gap:8px">
+            <p class="tp-format-desc" style="flex:1;margin:0">Son kill akışından konum + 10 dk kümelenmiş çatışma özetleri.</p>
+            <button type="button" id="savasYenile" style="background:transparent;border:1px solid #3a3a3a;color:#ccc;border-radius:6px;padding:6px 10px;font-size:11.5px;cursor:pointer">⟳ Yenile</button>
+          </div>
+          <p id="savasDurum" class="tp-format-desc" role="status" aria-live="polite"></p>
+          <div id="savasArsiv"></div>
+          <div id="savasMeta"></div>
+          <div id="savasListe" style="background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.08);border-radius:10px;overflow:hidden"></div>
+        </section>
+
+        <!-- LOOT PAYLAŞIMI -->
+        <section id="atolye-paylasim" class="atolye-panel">
+          <div id="paylasimApp"></div>
+        </section>
+
+        <!-- SPEC -->
+        <section id="atolye-spec" class="atolye-panel">
+          <div id="specKontroller"></div>
+          <div class="tp-controls" style="margin-top:8px">
+            <button type="button" id="specPaylas" style="background:transparent;border:1px solid #3a3a3a;color:#ccc;border-radius:6px;padding:6px 10px;font-size:11.5px;cursor:pointer">🔗 Bu planın bağlantısını kopyala</button>
+          </div>
+          <p id="specDurum" class="tp-format-desc" role="status" aria-live="polite"></p>
+          <div id="specSonuc"></div>
+        </section>
+
+        <!-- OTURUM (masaüstü dinleyicisi) -->
+        <section id="atolye-oturum" class="atolye-panel">
+          <div class="tp-controls" style="flex-wrap:wrap;gap:8px">
+            <p class="tp-format-desc" style="flex:1;margin:0">Masaüstü dinleyicisi: yerel alıcıya gönderilen loot, kill, fame ve hasar olaylarını oturum boyunca toplar. Paket çözmez; yalnızca 127.0.0.1 üzerinden olay kabul eder.</p>
+            <button type="button" id="oturumBaslat" style="background:#00d4aa;border:0;color:#06251f;font-weight:700;border-radius:6px;padding:6px 12px;font-size:11.5px;cursor:pointer">▶ Başlat</button>
+            <button type="button" id="oturumBitir" style="background:transparent;border:1px solid #3a3a3a;color:#ccc;border-radius:6px;padding:6px 10px;font-size:11.5px;cursor:pointer">■ Bitir</button>
+            <button type="button" id="oturumTemizle" style="background:transparent;border:1px solid #3a3a3a;color:#ccc;border-radius:6px;padding:6px 10px;font-size:11.5px;cursor:pointer">Temizle</button>
+          </div>
+          <p id="oturumDurum" class="tp-format-desc" role="status" aria-live="polite"></p>
+          <div id="oturumKpi" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:8px 0 12px"></div>
+          <div id="oturumOlaylar" style="margin-bottom:12px"></div>
+          <div id="oturumAlici"></div>
+        </section>
+
+        <!-- OYUNCU & LONCA -->
+        <section id="atolye-oyuncu" class="atolye-panel">
+          <div class="tp-controls" style="flex-wrap:wrap;gap:8px">
+            <div class="tp-btn-group">
+              <button type="button" class="tp-btn active" data-profil-tur="player">👤 Oyuncu</button>
+              <button type="button" class="tp-btn" data-profil-tur="guild">🛡️ Lonca</button>
+            </div>
+            <input type="search" id="profilArama" autocomplete="off" aria-label="Oyuncu veya lonca adı" placeholder="Oyuncu adı yazın…"
+              style="flex:1;min-width:220px;background:#141414;border:1px solid #333;border-radius:6px;padding:7px 9px;color:#fff;font-size:12.5px">
+            <button type="button" id="profilAra" style="background:var(--accent);color:#141006;border:0;border-radius:6px;padding:7px 14px;font:700 12px/1 system-ui;cursor:pointer">Search</button>
+          </div>
+          <p id="profilDurum" class="tp-format-desc" role="status" aria-live="polite"></p>
+          <div id="profilSonuc"></div>
+          <div id="fameGecmis" style="margin-top:14px"></div>
+        </section>
+      </div>
+    </section>
+
+  </main>
+
+  <script src="data/items-data.js"></script>
+  <script src="data/recipes-data.js"></script>
+  <script src="data/group-comps.js"></script>
+  <script type="module" src="js/i18n.ts"></script>
+  <script type="module" src="js/image-cache.ts"></script>
+  <script type="module" src="js/settings-panel.ts"></script>
+  <script type="module" src="js/app-status.ts"></script>
+  <script type="module" src="js/update-check.ts"></script>
+  <script type="module" src="js/watchlist.ts"></script>
+  <script type="module" src="js/item-locales.ts"></script>
+  <script type="module" src="js/market-network.ts"></script>
+  <script type="module" src="js/main.ts"></script>
+  <script type="module" src="js/events.ts"></script>
+  <script type="module" src="js/mists.ts"></script>
+  <script type="module" src="js/crafting.ts"></script>
+  <script type="module" src="js/pvp.ts"></script>
+  <script type="module" src="js/avalon.ts"></script>
+  <script type="module" src="js/gathering.ts"></script>
+  <script type="module" src="js/loot.ts"></script>
+  <script type="module" src="js/arbitrage.ts"></script>
+  <script type="module" src="js/ai-build.ts"></script>
+  <script type="module" src="js/build-maker.ts"></script>
+  <script type="module" src="js/build-library.ts"></script>
+  <script type="module" src="js/meta-craft.ts"></script>
+  <script type="module" src="js/smart-scanner.ts"></script>
+  <script type="module" src="js/kill-toast.ts"></script>
+  <script type="module" src="js/silver-calculator.ts"></script>
+  <script type="module" src="js/live-stats-bar.ts"></script>
+  <script type="module" src="js/quick-search.ts"></script>
+
+  <!-- Haritalar / Rehberler / Araçlar: veri ve modüller (tek sayfa) -->
+  <script src="data/world-zones.js"></script>
+  <script src="data/world-data.js"></script>
+  <script src="data/zone-bonuses.js"></script>
+  <script src="data/zone-maps.js"></script>
+  <script src="data/tools-data.js"></script>
+  <script src="data/production-data.js"></script>
+  <script src="data/farming-data.js"></script>
+  <script src="data/fame-table.js"></script>
+  <script src="data/craft-fame.js"></script>
+  <script src="data/craft-gear.js"></script>
+  <!-- data/mobs-data.js tembel yüklenir (Atölye → Yaratıklar/Fame) -->
+  <script type="module" src="lib/maps.ts"></script>
+  <script type="module" src="lib/guides.ts"></script>
+  <script type="module" src="lib/tools.ts"></script>
+  <script type="module" src="js/production.ts"></script>
+  <script type="module" src="js/farming.ts"></script>
+  <script type="module" src="js/fame.ts"></script>
+  <script type="module" src="js/mobs.ts"></script>
+  <script type="module" src="js/player-profile.ts"></script>
+  <script type="module" src="js/fame-history.ts"></script>
+  <script type="module" src="js/spells.ts"></script>
+  <script type="module" src="js/spec.ts"></script>
+  <script type="module" src="js/loot-split.ts"></script>
+  <script type="module" src="js/battles.ts"></script>
+  <script type="module" src="js/session.ts"></script>
+  <script type="module" src="js/atolye.ts"></script>
+  <script>
+    function switchDashTab(tab) {
+      const panels = {
+        gold:   document.getElementById('dashPanelGold'),
+        killboard: document.getElementById('dashPanelKillboard'),
+      };
+      const btns = {
+        gold:   document.getElementById('dashTabGold'),
+        killboard: document.getElementById('dashTabKillboard'),
+      };
+
+      const activeClass   = 'flex-1 md:flex-none px-6 py-2.5 text-sm font-black rounded-lg bg-albion-accent text-black transition-all flex items-center justify-center gap-2';
+      const inactiveClass = 'flex-1 md:flex-none px-6 py-2.5 text-sm font-black rounded-lg text-gray-400 hover:text-white transition-all flex items-center justify-center gap-2';
+
+      Object.keys(panels).forEach(k => {
+        if(panels[k]) panels[k].classList.add('hidden');
+        if(btns[k]) btns[k].className = inactiveClass;
+      });
+
+      if(panels[tab]) panels[tab].classList.remove('hidden');
+      if(btns[tab]) btns[tab].className = activeClass;
+
+      if (tab === 'killboard') window.mountDashKillboard?.();
+    }
+
+    document.getElementById('dashKbOpen')?.addEventListener('click', () => {
+      document.querySelector('[data-tab="tab-tools"]')?.click();
+      document.querySelector('.tools-tab[data-tool-tab="killboard"]')?.click();
+    });
+  </script>
+
+  <!-- ZIP INDIRICI WIDGET (kaldırıldı — özellik Settings panelinden de silindi) -->
+
+</body>
+</html>

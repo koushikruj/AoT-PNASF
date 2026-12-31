@@ -1,0 +1,71 @@
+# Dependencies
+node_modules/
+yarn.lock
+pnpm-lock.yaml
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Build outputs
+dist/
+build/
+out/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Cache
+.cache/
+.parcel-cache/
+
+# Testing
+coverage/
+.nyc_output/
+
+# Misc
+*.tmp
+*.temp
+*.backup
+*.bak
+*.orig
+*~.nib
+
+# Yerel geliştirme notları/test betikleri
+.logs/
+
+# Masaüstü paketleme çıktıları
+desktop/electron/app/
+desktop/electron/release/
+desktop/tauri/src-tauri/target/
+desktop/tauri/src-tauri/gen/
+desktop/electron/node_modules/
+desktop/tauri/node_modules/
+
+# CI masaüstü işi kök klasörleri (artifact indirme/üretim)
+/girdi/
+/cikti/
+/release-notes.md
+
+# Masaüstü ikonları depoda tutulur (yukarıdaki "build/" kuralının istisnası)
+!desktop/electron/build/
+!desktop/electron/build/**
+desktop/windows/kurulum/*
+!desktop/windows/kurulum/.gitkeep
+desktop/windows/*.zip

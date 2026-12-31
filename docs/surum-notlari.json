@@ -1,0 +1,59 @@
+{
+  "1.0.0": {
+    "ozet": "AoT PNASF'in ilk yayını: web araçları ve Windows masaüstü paketleri.",
+    "yenilikler": [
+      "Web sürümü GitHub Pages üzerinde yayımlandı.",
+      "Electron ve Tauri masaüstü kabukları eklendi.",
+      "Windows için NSIS kurulum, portable çalıştırılabilir dosya ve MSI paketleri üretildi."
+    ],
+    "duzeltmeler": []
+  },
+  "1.1.0": {
+    "ozet": "Yardım/Hakkında bölümünden güncelleme denetimi ve sürüm takibi eklendi.",
+    "yenilikler": [
+      "Hakkında bölümüne \"Güncellemeleri denetle\" düğmesi, durum satırı ve sürüm notları alanı eklendi.",
+      "Web: yayımdaki version.json okunarak yeni sürüm algılanıyor; güncelleme önbelleği temizleyip sayfayı yeniliyor.",
+      "Masaüstü: GitHub sürümleri okunuyor, kurulum dosyası indirilip SHA-256 özeti doğrulandıktan sonra başlatılıyor.",
+      "Açılışta yeni sürüm bildiren rozet eklendi; istenirse yok sayılabiliyor.",
+      "Sürüm numarası tüm paketlerde tek kaynaktan denetleniyor."
+    ],
+    "duzeltmeler": []
+  },
+  "1.1.1": {
+    "ozet": "Masaüstü paket adları güncelleyiciyle uyumlu hale getirildi.",
+    "yenilikler": [],
+    "duzeltmeler": [
+      "Tauri paketlerindeki boşluklar dosya adlarında tireye çevriliyor; SHA256SUMS.txt ve zip içeriği yayımdaki adlarla birebir eşleşiyor.",
+      "Güncelleyici, indiricinin kabul etmeyeceği dosya adlarını artık seçmiyor.",
+      "Paket toplama sırasında aynı ada sahip iki dosya varsa sessizce üzerine yazmak yerine hata veriyor."
+    ]
+  },
+  "1.1.2": {
+    "ozet": "Piyasa verisi, sunucu bağlantısı ve önbellek hataları düzeltildi.",
+    "yenilikler": [
+      "Amerika (Amerika sunucusu) seçildiğinde doğru veri adresi kullanılıyor: west.albion-online-data.com."
+    ],
+    "duzeltmeler": [
+      "Aktif oyuncu sayısı artık uydurulmuyor; kaynak veri yoksa \"—\" ve açıklama gösteriliyor.",
+      "Altın fiyatı ve fiyat grafiği uydurulmuyor; veri yoksa alanlar boş kalıyor.",
+      "Servis çalışanı yalnızca gerçek API adreslerini önbelleğe alıyor ve yalnızca başarılı yanıtları saklıyor; önbellek sürümü v5 oldu.",
+      "Akıllı tarayıcı, sunucu adresi bulunamazsa varsayılan olarak Avrupa verisine düşüyor."
+    ]
+  },
+  "1.1.3": {
+    "ozet": "Haber feed'i onarımı, CI'ın Node22'ye tam geçişi, bot dayanıklılığı ve topluluk/güvenlik dosyaları.",
+    "yenilikler": [
+      "Resmî haber akışı onarıldı: Steam RSS yedeği (HTTP403) + CDATA link temizliği; feed-health denetçisi sorunda kırmızı sinyal veriyor.",
+      "Issue/PR şablonları (hata, özellik, soru) + CONTRIBUTING, SECURITY ve CODE_OF_CONDUCT eklendi; topluluk profili %100.",
+      "Dependabot haftalık npm + GitHub Actions PR'ları açıyor; TypeScript7'ye geçildi, ölü node-fetch kaldırıldı.",
+      "README'ye9 iş akışı rozeti, katkı/güvenlik bölümü ve güncel yol haritası."
+    ],
+    "duzeltmeler": [
+      "GitHub Actions Node20 bayrağı tamamen kapatıldı: checkout/setup-node/artifact aksiyonları güncel sürümlere yükseltildi (deploy0 uyarı).",
+      "Veri botları eşzamanlı koştuğunda sync-info.json çakışması yaşanıyordu; git pull --rebase -X theirs ile kökten çözüldü.",
+      "Bot commit adımları çok satırlı git hatalarını %0A kodlamasıyla annotation'a taşıyor; tüm job'larda timeout-minutes var, workflow'larda asgari permissions tanımlı.",
+      "builds-fetcher, zone-maps ve ao-data geçici ağ hatalarına karşı3 denemeli; boş/kısmımlı veri asla dosyaya yazılmıyor.",
+      "Masaüstü sürüm yayını softprops yerine yerleşik gh CLI ile üretiliyor; E2E duman testi yeşil."
+    ]
+  }
+}

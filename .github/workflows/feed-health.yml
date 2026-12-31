@@ -1,0 +1,78 @@
+name: Feed Sağlığı
+
+# Botların veriyi sessizce güncellemeyi bırakmasını engeller: feed'ler
+# bayat/boşsa bu iş kırmızı yanar ve açık bir issue açılır/güncellenir;
+# sorun giderilince issue otomatik kapanır.
+on:
+  schedule:
+    - cron: '30 */6 * * *' # her 6 saatte bir
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Feed sağlığını denetle
+        id: health
+        run: |
+          if node scripts/feed-health.cjs > /tmp/feed-health.txt 2>&1; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          fi
+          cat /tmp/feed-health.txt
+
+      - name: Issue aç veya güncelle
+        if: steps.health.outputs.ok == 'false'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # Gövde boşsa (health raporu hiç yazılamadı) yedek metin koy —
+          # gh --body-file boş dosyayla API hatası verir, issue'ya ulaşılamazdı.
+          if [ ! -s /tmp/feed-health.txt ]; then
+            echo "Feed sağlığı denetimi rapor üretemedi (scripts/feed-health.cjs çökmüş olabilir)." > /tmp/feed-health.txt
+          fi
+          gh label create feed-health --color d73a4a --description 'Otomatik feed sağlığı bildirimi' --force
+          mevcut=$(gh issue list --label feed-health --state open --json number --jq '.[0].number // empty')
+          if [ -n "$mevcut" ]; then
+            gh issue edit "$mevcut" --body-file /tmp/feed-health.txt
+            echo "Issue #$mevcut gövdesi güncellendi"
+          else
+            {
+              echo "## 🩺 Feed sağlığı raporu"
+              echo ""
+              echo "Otomatik denetim (feed-health.yml) bir sorun buldu. Sorun giderilince bu issue kapanır."
+              echo ""
+              echo '```'
+              cat /tmp/feed-health.txt
+              echo '```'
+            } > /tmp/issue.md
+            gh issue create --title "🚨 Feed sağlığı bozuk: bayat veya boş veri" --label feed-health --body-file /tmp/issue.md
+          fi
+
+      - name: Issue kapat
+        if: steps.health.outputs.ok == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mevcut=$(gh issue list --label feed-health --state open --json number --jq '.[0].number // empty')
+          if [ -n "$mevcut" ]; then
+            gh issue close "$mevcut" --comment "Feed'ler tekrar sağlıklı ✅"
+          else
+            echo "Açık feed-health issue yok — sorun yok."
+          fi
+
+      # Sorun varsa iş SONUNDA kırmızıya döner (issue açıldıktan sonra);
+      # dashboard'da da görünür sinyal.
+      - name: Kırmızı sinyal
+        if: steps.health.outputs.ok == 'false'
+        run: |
+          echo "Feed sağlığı bozuk — issue açıldı/güncellendi."
+          exit 1

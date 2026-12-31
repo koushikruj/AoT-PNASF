@@ -1,0 +1,93 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+    inputs:
+      data-only:
+        # Bot push'ları GITHUB_TOKEN ile yapılır ve `on: push`'ı tetiklemez;
+        # botlar deploy'u bu girdiyle bilinçli olarak çağırır (bak. pvp-fetcher.yml).
+        description: 'Yalnızca bot verisi değişti; test paketini atla'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # node + bağımlılıklar HER KOŞULDA kurulur: build (vite) npm ci'ye muhtaç,
+      # test paketi ise yalnızca kod değişince koşar (aşağıdaki changes adımı).
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Yalnızca data/ içeriği değiştiyse (PvP botu 5 dakikada bir commit atar)
+      # tam test paketi atlanır; derleme yine koşar çünkü dist/ data'yı kopyalar.
+      - name: Değişen yolları belirle
+        id: changes
+        env:
+          HEAD_COMMIT: ${{ toJSON(github.event.head_commit) }}
+          DATA_ONLY: ${{ inputs.data-only }}
+        run: |
+          # Bot dispatch'i: veri-only işareti geldiyse test atlanır
+          if [ "$DATA_ONLY" = "true" ]; then
+            echo "code=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "$GITHUB_EVENT_NAME" != "push" ] || [ -z "$HEAD_COMMIT" ] || [ "$HEAD_COMMIT" = "null" ]; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          files=$(printf '%s' "$HEAD_COMMIT" | jq -r '(.added // []) + (.modified // []) + (.removed // []) | .[]')
+          # Merge commit'lerinde push payload'unda dosya listesi boş gelebiliyor;
+          # "data-only" kanıtı yoksa güvenli tarafı seç: testler koşsun.
+          if [ -z "$files" ] || printf '%s\n' "$files" | grep -v -e '^data/' | grep -q .; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "code=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Typecheck, validate project and quality checks
+        if: steps.changes.outputs.code == 'true'
+        run: npm test
+
+      - name: Build with Vite
+        run: npm run build
+
+      # Tarayıcıda duman testi: konsol/CSP hataları, window.L, sekme geçişleri.
+      # Yalnızca kod değişikliğinde koşar (bot veri dispatch'leri atlar).
+      - name: E2E duman testi (tarayıcı)
+        if: steps.changes.outputs.code == 'true'
+        env:
+          REQUIRE_E2E: '1'
+        run: npm run test:e2e
+
+      - name: Setup Pages
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
+        with:
+          path: 'dist'
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5

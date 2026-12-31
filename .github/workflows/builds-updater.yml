@@ -1,0 +1,89 @@
+name: Build Library Sync
+
+on:
+  schedule:
+    # Her 6 saatte bir topluluk build kütüphanesini tazeler.
+    - cron: '15 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      pages:
+        description: 'Çekilecek sayfa sayısı (48 build/sayfa)'
+        required: false
+        default: '16'
+
+# Veri yazan tüm botlar tek grupta sıraya girer; aynı anda push edip
+# non-fast-forward hatası almaları engellenir.
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: bot-data-writes
+  cancel-in-progress: false
+
+jobs:
+  sync-builds:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: write
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+
+      - name: Fetch community builds
+        run: node scripts/builds-fetcher.cjs --pages=${{ github.event.inputs.pages || '16' }}
+
+      - name: Validate generated data
+        run: npm run validate:generated
+
+      - name: Commit build library
+        id: commit
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A data/
+          if git diff --staged --quiet; then
+            echo "Build kütüphanesi değişmedi."
+            echo "pushed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if ! cikti=$(git commit -m "chore(data): sync community build library and weapon skill map" 2>&1); then
+            echo "::error::git commit başarısız: ${cikti//$'\n'/%0A}"
+            exit 1
+          fi
+          if ! cikti=$(git pull --rebase -X theirs 2>&1); then
+            echo "::error::git pull --rebase başarısız: ${cikti//$'\n'/%0A}"
+            exit 1
+          fi
+          if ! cikti=$(git push 2>&1); then
+            echo "::error::git push başarısız: ${cikti//$'\n'/%0A}"
+            exit 1
+          fi
+          echo "pushed=true" >> "$GITHUB_OUTPUT"
+      # Bot push'ları GITHUB_TOKEN ile yapıldığı için `on: push` deploy'u
+      # tetiklemez (GitHub kuralı); canlı site bot verisini bu yüzden
+      # güncelleyemiyordu. Veri değişikliği bilinçli olarak dispatch edilir.
+      # GitHub Pages saatlik ~10 yayın sınırı için en az 10 dk aralıkla.
+      - name: Deploy tetikle
+        if: steps.commit.outputs.pushed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          son=$(gh run list --workflow=deploy.yml -L1 --json createdAt --jq '.[0].createdAt' 2>/dev/null || true)
+          if [ -n "$son" ]; then
+            gecen=$(( $(date +%s) - $(date -u -d "$son" +%s 2>/dev/null || echo 0) ))
+            if [ "$gecen" -lt 600 ]; then
+              echo "Son deploy ${gecen} sn önce (<10 dk) — atlandı; sonraki veri koşusu tekrar deneyecek."
+              exit 0
+            fi
+          fi
+          gh workflow run deploy.yml -f data-only=true
+          echo "✅ deploy.yml tetiklendi"
