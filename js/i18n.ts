@@ -25,24 +25,12 @@
     return SUPPORTED.includes(code) ? code : 'en';
   }
 
-  function detectBrowserLang() {
-    try {
-      const candidates = Array.isArray(navigator.languages) && navigator.languages.length
-        ? navigator.languages
-        : [navigator.language || 'en'];
-      for (const candidate of candidates) {
-        const code = String(candidate || '').toLowerCase().split('-')[0];
-        if (SUPPORTED.includes(code)) return code;
-      }
-    } catch (_) { /* ignore */ }
-    return 'en';
-  }
-
   function readStored() {
     try {
       const stored = localStorage.getItem(STORAGE_KEY);
       if (stored) return normalize(stored);
-      return detectBrowserLang();
+      // Default to English (user can change language from Settings).
+      return 'en';
     } catch (_) { return 'en'; }
   }
 
